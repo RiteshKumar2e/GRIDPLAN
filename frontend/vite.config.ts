@@ -2,9 +2,10 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-/** Public, indexable routes. Application pages behind them are listed too, as they have no auth wall. */
-const ROUTES = ['/', '/overview', '/orders', '/machines', '/tariffs', '/schedule', '/optimization', '/rescheduling',
-  '/scenarios', '/reports', '/settings', '/privacy', '/terms']
+// Public, indexable pages only. The workspace and admin need a session and are kept out of search.
+const PUBLIC_ROUTES = ['/', '/platform', '/how-it-works', '/optimization', '/solutions', '/privacy', '/terms', '/login', '/register']
+const PRIVATE_PREFIXES = ['/admin', '/overview', '/orders', '/machines', '/tariffs', '/schedule', '/workspace', '/rescheduling',
+  '/scenarios', '/reports', '/settings']
 
 /** Emits robots.txt and sitemap.xml with absolute URLs for the configured site origin. */
 function seoFiles(siteUrl: string): Plugin {
@@ -13,7 +14,7 @@ function seoFiles(siteUrl: string): Plugin {
     name: 'gridplan-seo-files',
     generateBundle() {
       const today = new Date().toISOString().slice(0, 10)
-      const urls = ROUTES.map((r) => `  <url><loc>${origin}${r}</loc><lastmod>${today}</lastmod></url>`).join('\n')
+      const urls = PUBLIC_ROUTES.map((r) => `  <url><loc>${origin}${r}</loc><lastmod>${today}</lastmod></url>`).join('\n')
       this.emitFile({
         type: 'asset',
         fileName: 'sitemap.xml',
@@ -22,7 +23,7 @@ function seoFiles(siteUrl: string): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',
-        source: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+        source: `User-agent: *\nAllow: /\n${PRIVATE_PREFIXES.map((p) => `Disallow: ${p}`).join('\n')}\n\nSitemap: ${origin}/sitemap.xml\n`,
       })
     },
   }
