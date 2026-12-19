@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { reducedMotion } from '../../animations/motion'
 
-const SHOW_AFTER_MS = 30_000
+const SHOW_AFTER_MS = 10_000
 const SESSION_KEY = 'gridplan.portfolio-promotion.v2'
 const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'])
 
@@ -59,7 +59,7 @@ export function PortfolioPromotion() {
     const now = () => performance.now()
     lastTick.current = now()
     let timer: number | undefined
-    // Time spent in a hidden tab does not count towards the 30 seconds.
+    // Time spent in a hidden tab does not count towards the delay.
     const onVisibilityChange = () => {
       lastTick.current = now()
     }
@@ -126,40 +126,54 @@ export function PortfolioPromotion() {
     }
   }, [open])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !panel.current || reducedMotion()) return
+    const card = panel.current
+    // On the landing page the card hides behind the hero schedule and slides out from it.
+    const anchor = document.querySelector<HTMLElement>('[data-promo-anchor]')
+    const a = anchor?.getBoundingClientRect()
+    const anchorVisible = !!a && a.bottom > 80 && a.top < window.innerHeight - 80 && a.width > 0
+    const float = { y: -3, rotationY: 0.8, duration: 3.4, ease: 'sine.inOut', repeat: -1, yoyo: true }
+    let restoreAnchor = () => {}
+
     const ctx = gsap.context(() => {
-      // 1. a burgundy strip grows on the right edge of the screen,
-      // 2. the card slides out from behind it with a slight 3D swing,
-      // 3. its contents settle in, 4. the strip retracts and the card floats gently.
-      animation.current = gsap.timeline()
-        .fromTo(edge.current, { scaleY: 0, autoAlpha: 1 }, { scaleY: 1, duration: 0.45, ease: 'power3.out' })
-        .fromTo(panel.current, {
-          autoAlpha: 1,
-          xPercent: 115,
-          rotationY: -24,
-          z: -60,
-        }, {
-          xPercent: 0,
-          rotationY: 0,
-          z: 0,
-          duration: 0.95,
-          ease: 'expo.out',
-        }, '-=0.1')
-        .fromTo('[data-promo-item]', { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'power3.out', stagger: 0.07 }, '-=0.55')
-        .to(edge.current, { scaleY: 0, autoAlpha: 0, duration: 0.5, ease: 'power2.inOut' }, '-=0.2')
-        .to(panel.current, {
-          y: -3,
-          rotationY: 0.8,
-          duration: 3.4,
-          ease: 'sine.inOut',
-          repeat: -1,
-          yoyo: true,
-        })
+      if (anchorVisible && anchor && a) {
+        // Put the schedule card above the promotion while it is "behind" it.
+        const prev = { position: anchor.style.position, zIndex: anchor.style.zIndex }
+        if (getComputedStyle(anchor).position === 'static') anchor.style.position = 'relative'
+        anchor.style.zIndex = '60'
+        restoreAnchor = () => { anchor.style.position = prev.position; anchor.style.zIndex = prev.zIndex }
+
+        const p = card.getBoundingClientRect()
+        // Start centred under the schedule card, fully hidden by it.
+        const hideX = a.left + a.width / 2 - (p.left + p.width / 2)
+        const hideY = a.top + a.height / 2 - (p.top + p.height / 2)
+        animation.current = gsap.timeline()
+          .set(card, { autoAlpha: 1, x: hideX, y: hideY, scale: 0.86, rotationZ: -2, rotationY: -14 })
+          // peek: a corner nudges out from behind the schedule, then tucks back
+          .to(card, { x: hideX + a.width * 0.34, y: hideY + 26, rotationZ: 4, duration: 0.55, ease: 'power2.out', delay: 0.15 })
+          .to(card, { x: hideX + a.width * 0.28, rotationZ: 2, duration: 0.25, ease: 'power1.inOut' })
+          // and slides out into the corner with a little 3D swing
+          .to(card, { x: 0, y: 0, scale: 1, rotationZ: 0, rotationY: 0, duration: 0.9, ease: 'back.out(1.4)' })
+          // once it is clear of the schedule card, let it sit on top
+          .add(() => restoreAnchor(), '-=0.45')
+          .fromTo('[data-promo-item]', { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.4, ease: 'power3.out', stagger: 0.07 }, '-=0.45')
+          .to(card, float)
+      } else {
+        // Elsewhere: a burgundy strip grows on the right edge and the card slides out from behind it.
+        animation.current = gsap.timeline()
+          .fromTo(edge.current, { scaleY: 0, autoAlpha: 1 }, { scaleY: 1, duration: 0.45, ease: 'power3.out' })
+          .fromTo(card, { autoAlpha: 1, xPercent: 115, rotationY: -24, z: -60 },
+            { xPercent: 0, rotationY: 0, z: 0, duration: 0.95, ease: 'expo.out' }, '-=0.1')
+          .fromTo('[data-promo-item]', { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'power3.out', stagger: 0.07 }, '-=0.55')
+          .to(edge.current, { scaleY: 0, autoAlpha: 0, duration: 0.5, ease: 'power2.inOut' }, '-=0.2')
+          .to(card, float)
+      }
     }, panel)
     return () => {
       animation.current?.kill()
       animation.current = null
+      restoreAnchor()
       ctx.revert()
     }
   }, [open])

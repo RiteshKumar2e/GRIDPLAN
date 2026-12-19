@@ -174,7 +174,7 @@ function Hero() {
             Optimize production · Reduce energy costs · Deliver on time
           </p>
         </div>
-        <div data-reveal>
+        <div data-reveal data-promo-anchor>
           <HeroSchedule />
           <p className="mt-3 text-xs text-ink-2">
             Eight orders on four machines under a time-of-day tariff. Toggle to compare an energy-agnostic plan with the optimized one.
