@@ -45,7 +45,7 @@ def test_authentication_and_single_use_password_reset(client, caplog):
         response = client.post("/api/auth/forgot-password", json={"email": "test-user@gridplan.example"})
     assert response.status_code == 200
     assert "If an account exists" in response.json()["message"]
-    token_match = re.search(r"/reset-password\?token=([^ ]+)", caplog.text)
+    token_match = re.search(r"/reset-password\?token=([A-Za-z0-9_-]+)", caplog.text)
     assert token_match is not None
     token = token_match.group(1)
     assert client.get("/api/auth/reset-password", params={"token": token}).json()["valid"] is True
