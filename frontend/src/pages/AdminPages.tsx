@@ -265,7 +265,7 @@ export function AdminOverviewPage() {
         <div className="mt-5 grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
           <Panel title="Recent optimization runs" subtitle="Recorded solver outcomes, newest first">
             {data.recent_runs.length ? <div className="space-y-3">
-              {data.recent_runs.map((run) => <RunRow key={run.id} run={run} />)}
+              {data.recent_runs.map((run) => <RunRow key={run.id} run={run} maxMs={Math.max(...data.recent_runs.map((item) => item.execution_ms), 1)} />)}
             </div> : <EmptyState icon={BarChart3} title="No optimization activity yet">Runs will appear here when the platform records them.</EmptyState>}
           </Panel>
           <Panel title="Recent activity" subtitle="Account and administrator events">
@@ -277,12 +277,20 @@ export function AdminOverviewPage() {
   )
 }
 
-function RunRow({ run }: { run: AdminRun }) {
-  const maxMs = Math.max(run.execution_ms, 1)
+function RunRow({ run, maxMs }: { run: AdminRun; maxMs: number }) {
+  const solverLabel: Record<string, string> = {
+    optimal: 'Optimal',
+    feasible: 'Feasible · not proven optimal',
+    infeasible: 'Infeasible',
+    unknown: 'Timeout · no solution',
+    model_invalid: 'Model invalid',
+    trivial: 'Nothing to schedule',
+  }
+  const label = solverLabel[run.solver_status] ?? run.solver_status
   return (
     <div className="rounded-sm border border-line bg-surface p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2"><span className="text-sm font-semibold">Run #{run.id}</span><SolverBadge status={run.solver_status} /></div>
+        <div className="flex items-center gap-2"><span className="text-sm font-semibold">Run #{run.id}</span><SolverBadge status={run.solver_status} label={label} /></div>
         <span className="text-xs text-ink-2">{dateTime(run.created_at)}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
@@ -297,11 +305,11 @@ function RunRow({ run }: { run: AdminRun }) {
   )
 }
 
-function SolverBadge({ status }: { status: string }) {
+function SolverBadge({ status, label }: { status: string; label?: string }) {
   const good = ['optimal', 'feasible', 'trivial'].includes(status)
   const caution = status === 'unknown'
   const tone = good ? 'success' : caution ? 'warning' : 'error'
-  return <Badge tone={tone}>{status.replace('_', ' ')}</Badge>
+  return <Badge tone={tone}>{label ?? (status === 'unknown' ? 'Timeout' : status.replace('_', ' '))}</Badge>
 }
 
 function ActivityList({ items }: { items: AdminActivity[] }) {
@@ -414,9 +422,10 @@ function UserDetails({ user, onClose, onChange }: {
   onClose: () => void
   onChange: (user: AdminUser, body: { role?: AdminUser['role']; is_active?: boolean }, message: string) => void
 }) {
+  const userId = user?.id
   const { data, loading, error } = useAdminResource<AdminPage<AdminActivity>>(
-    user ? `user-activity-${user.id}` : 'no-user',
-    useCallback(() => user ? api.admin.userActivity(user.id, { page_size: 8 }) : Promise.resolve({ items: [], total: 0, page: 1, page_size: 8 }), [user?.id]),
+    userId ? `user-activity-${userId}` : 'no-user',
+    useCallback(() => userId ? api.admin.userActivity(userId, { page_size: 8 }) : Promise.resolve({ items: [], total: 0, page: 1, page_size: 8 }), [userId]),
   )
   if (!user) return <Overlay open={false} onClose={onClose} title="User details"><span /></Overlay>
   return <Overlay open onClose={onClose} title={user.full_name} description={user.email} size="lg">

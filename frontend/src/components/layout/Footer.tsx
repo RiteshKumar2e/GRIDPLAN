@@ -15,7 +15,7 @@ export function Footer() {
           <Link to="/privacy" className="hover:text-ink hover:underline">Privacy</Link>
           <Link to="/terms" className="hover:text-ink hover:underline">Terms</Link>
           <button onClick={reset} className="hover:text-ink hover:underline">Privacy preferences</button>
-          <a href={`${(import.meta.env.VITE_API_BASE_URL as string || 'http://localhost:8000/api').replace(/\/api\/?$/, '')}/api/docs`} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
+          <a href={`${(import.meta.env.VITE_API_BASE_URL as string || 'https://gridplan-backend.vercel.app/api').replace(/\/api\/?$/, '')}/api/docs`} target="_blank" rel="noreferrer" className="hover:text-ink hover:underline">
             API documentation
           </a>
           {SUPPORT_EMAIL && (

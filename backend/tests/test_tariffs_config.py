@@ -13,7 +13,7 @@ from app.algorithms.tariff_timeline import (
     energy_cost,
     validate_rates,
 )
-from app.core.config import ConfigurationError, validate_database_url
+from app.core.config import ConfigurationError, Settings, validate_database_url
 
 
 def table(pid, name, start, end, price_fn, period_fn=lambda h: "normal"):
@@ -62,3 +62,17 @@ def test_database_url_must_be_remote_libsql(url):
 @pytest.mark.parametrize("url", ["libsql://gridplan-acme.turso.io", "https://gridplan-acme.turso.io"])
 def test_remote_database_urls_accepted(url):
     assert validate_database_url(url) == url
+
+
+def test_production_cors_allows_deployed_site_and_local_frontend():
+    settings = Settings(
+        environment="production",
+        frontend_url="https://gridplan-eight.vercel.app",
+        additional_cors_origins="http://localhost:5173",
+        turso_database_url="https://gridplan-backend.vercel.app",
+    )
+
+    assert settings.cors_origins == [
+        "http://localhost:5173",
+        "https://gridplan-eight.vercel.app",
+    ]

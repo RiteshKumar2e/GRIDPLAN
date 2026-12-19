@@ -150,12 +150,12 @@ npm run dev                   # http://localhost:5173
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | backend base URL, default `http://localhost:8000/api` |
+| `VITE_API_BASE_URL` | hosted backend base URL: `https://gridplan-backend.vercel.app/api` |
 | `VITE_SITE_URL` | public origin, used for sitemap.xml, robots.txt and the HTTPS redirect |
 | `VITE_SUPPORT_EMAIL` | optional; shows a clickable support e-mail in the footer and legal pages |
 | `VITE_ANALYTICS_DOMAIN`, `VITE_ANALYTICS_SRC` | optional Plausible-compatible analytics, loaded only after opt-in |
 
-Frontend env files hold no secrets: everything in them ships to the browser.
+Frontend env files hold no secrets: everything in them ships to the browser. The app runs locally at `http://localhost:5173` and sends API requests to `https://gridplan-backend.vercel.app/api`; no local backend is required.
 
 Other scripts:
 
@@ -207,7 +207,7 @@ All endpoints are under `/api`; the full schema is at `/api/docs`. Health and au
 ## Production notes
 
 - Set `ENVIRONMENT=production` and `ENFORCE_HTTPS=true` on the backend, and serve both apps over HTTPS.
-- Set `FRONTEND_URL=https://gridplan-eight.vercel.app` for backend CORS and password-reset links. Set `VITE_SITE_URL=https://gridplan-eight.vercel.app` before the frontend production build. For local development, override these with `http://localhost:5173`.
+- Set backend `FRONTEND_URL=https://gridplan-eight.vercel.app` for password-reset links and `ADDITIONAL_CORS_ORIGINS=http://localhost:5173` so the hosted API accepts local frontend development. Set frontend `VITE_API_BASE_URL=https://gridplan-backend.vercel.app/api` and `VITE_SITE_URL=https://gridplan-eight.vercel.app` in Vercel and before production builds.
 - Run several API workers only if they share the same Turso database. Writes are serialised per process.
 
 ## Limitations

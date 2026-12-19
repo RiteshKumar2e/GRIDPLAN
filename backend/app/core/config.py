@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     api_host: str = "127.0.0.1"
     api_port: int = 8000
     frontend_url: str = "http://localhost:5173"
+    additional_cors_origins: str = "http://localhost:5173"
     turso_database_url: str = ""
     turso_auth_token: str = ""
     # Optional hardening switches (see README > Security).
@@ -115,8 +116,13 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         origins = {self.frontend_url}
+        origins.update(
+            origin.strip().rstrip("/")
+            for origin in self.additional_cors_origins.split(",")
+            if origin.strip()
+        )
         if self.environment == "development":
-            origins |= {"http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173"}
+            origins |= {"http://127.0.0.1:5173", "http://localhost:4173"}
         return sorted(origins)
 
 
