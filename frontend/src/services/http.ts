@@ -1,7 +1,11 @@
 import axios, { AxiosError } from 'axios'
 import type { ApiErrorBody } from '../types/api'
 
-const localApiURL = import.meta.env.VITE_API_BASE_URL || 'https://gridplan-backend.vercel.app/api'
+// Always same-origin '/api': in production a Vercel rewrite forwards it to the backend, in
+// development the Vite proxy does (see vite.config.ts). That keeps the HttpOnly sign-in cookie
+// first-party on both localhost:5173 and the Vercel domain. VITE_API_BASE_URL may override it in
+// development only (for example http://127.0.0.1:8000/api with a local backend).
+const localApiURL = import.meta.env.VITE_API_BASE_URL || '/api'
 const baseURL = import.meta.env.PROD ? '/api' : localApiURL
 
 export const API_BASE_URL = baseURL

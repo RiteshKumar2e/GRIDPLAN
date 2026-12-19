@@ -30,10 +30,20 @@ function seoFiles(siteUrl: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
+  // Not exposed to the browser (no VITE_ prefix): where the dev server forwards /api.
+  const apiProxy = loadEnv(mode, process.cwd(), '').DEV_API_PROXY || 'https://gridplan-backend.vercel.app'
   const siteUrl = env.VITE_SITE_URL || 'http://localhost:5173'
   return {
     plugins: [react(), tailwindcss(), seoFiles(siteUrl)],
-    server: { port: 5173, strictPort: true },
+    server: {
+      port: 5173,
+      strictPort: true,
+      // In development the browser calls same-origin /api and Vite forwards it to the backend,
+      // exactly like the Vercel rewrite in production, so the sign-in cookie stays first-party.
+      proxy: {
+        '/api': { target: apiProxy, changeOrigin: true, secure: true },
+      },
+    },
     preview: { port: 4173 },
     build: {
       target: 'es2022',

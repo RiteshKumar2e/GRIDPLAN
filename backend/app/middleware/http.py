@@ -1,6 +1,8 @@
 """HTTP middleware: request ids + access logs, security headers, HTTPS, rate limiting."""
 from __future__ import annotations
 
+import os
+
 import threading
 import time
 import uuid
@@ -14,6 +16,22 @@ from app.core.logging import get_logger
 
 log = get_logger("gridplan.http")
 
+
+
+# On Vercel the app sits behind Vercel's proxy (and, for browser traffic, the frontend's
+# /api rewrite), so request.client is not the visitor. Vercel sets x-vercel-forwarded-for /
+# x-real-ip at its edge and clients cannot spoof them there. Elsewhere these headers are only
+# trusted when TRUST_PROXY_HEADERS=true (i.e. behind your own reverse proxy).
+_TRUST_PROXY = bool(os.environ.get("VERCEL")) or os.environ.get("TRUST_PROXY_HEADERS", "").lower() in ("1", "true", "yes")
+
+
+def client_ip(request: Request) -> str:
+    if _TRUST_PROXY:
+        for header in ("x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"):
+            value = request.headers.get(header)
+            if value:
+                return value.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
@@ -80,7 +98,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 return await call_next(request)
             bucket = "heavy" if request.url.path.startswith(self.HEAVY_PREFIXES) else "general"
             limit = self.heavy_per_minute if bucket == "heavy" else self.per_minute
-        ip = request.client.host if request.client else "unknown"
+        ip = client_ip(request)
         now = time.monotonic()
         with self.lock:
             q = self.hits[(ip, bucket)]
