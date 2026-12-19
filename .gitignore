@@ -48,3 +48,7 @@ graphify-out/
 # Presentation decks (kept local, not in the repository)
 *.pptx
 *.ppt
+
+# Demo video (not committed)
+*.mp4
+*.webm
