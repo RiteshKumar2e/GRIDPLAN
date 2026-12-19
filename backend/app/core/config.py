@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     environment: str = Field(default="development", pattern="^(development|staging|production|test)$")
     api_host: str = "127.0.0.1"
     api_port: int = 8000
-    frontend_url: str = "http://localhost:5173"
+    frontend_url: str = "https://gridplan-eight.vercel.app"
     additional_cors_origins: str = "http://localhost:5173"
     turso_database_url: str = ""
     turso_auth_token: str = ""
