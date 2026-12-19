@@ -19,6 +19,7 @@ from app.core.security import (
 )
 from app.database.base import now_local
 from app.database.session import get_db
+from app.database.tenancy import set_owner
 from app.models import ActivityLog, AuthSession, PasswordResetToken, User
 from app.schemas.auth import (
     ForgotPasswordIn,
@@ -31,6 +32,7 @@ from app.schemas.auth import (
     UserOut,
 )
 from app.services.mailer import send_password_reset
+from app.services.workspace import ensure_workspace
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 RESET_MESSAGE = "If an account exists for that email address, a password reset link has been sent."
@@ -66,6 +68,7 @@ def _clear_session_cookie(response: Response, settings: Settings) -> None:
 def _create_session(
     db: Session, user: User, request: Request, response: Response, settings: Settings, remember: bool
 ) -> None:
+    set_owner(db, user.id)
     token = new_token()
     now = now_local()
     duration = timedelta(days=settings.remember_days) if remember else timedelta(hours=settings.session_hours)
@@ -96,6 +99,7 @@ def get_current_user(
     user = db.get(User, session.user_id)
     if user is None or not user.is_active:
         raise NotAuthenticated("This account is unavailable. Sign in again.")
+    set_owner(db, user.id)
     return user
 
 
@@ -125,6 +129,8 @@ def register(
     )
     db.add(user)
     db.flush()
+    set_owner(db, user.id)
+    ensure_workspace(db, user)
     db.add(ActivityLog(category="auth", action="registered", message="A user account was registered.", entity_id=user.id))
     _create_session(db, user, request, response, settings, remember=False)
     db.commit()

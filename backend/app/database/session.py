@@ -10,9 +10,11 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings, validate_database_url
 from app.database import libsql_dialect  # noqa: F401  (registers sqlite+libsql)
+from app.database import tenancy
 from app.database.write_lock import install as install_write_lock
 
 install_write_lock(Session)
+tenancy.install(Session)
 
 
 def build_engine(url: str, auth_token: str) -> Engine:

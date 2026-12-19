@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import DateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-SCHEMA_VERSION = 3  # v3: administrator access and audit events
+SCHEMA_VERSION = 4  # v4: per-account workspaces (owner_id on every planning table)
 
 
 def now_local() -> datetime:

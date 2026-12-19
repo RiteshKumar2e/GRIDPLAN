@@ -11,6 +11,7 @@ from app.core.exceptions import ConflictError, Forbidden, NotAuthenticated, NotF
 from app.core.security import DUMMY_HASH, normalise_email, token_digest, verify_password
 from app.database.base import now_local
 from app.database.session import get_db
+from app.database.tenancy import bypass
 from app.models import (
     ActivityLog,
     AdminAuditEvent,
@@ -48,11 +49,14 @@ PAGE_SIZE_MAX = 100
 def require_admin(
     user: User = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
+    db: Session = Depends(get_db),
 ) -> User:
     if not user.is_admin or user.email != settings.admin_email:
         raise Forbidden("Administrator access is required.")
     if not settings.admin_password_hash:
         raise ServiceUnavailable("Administrator access is not configured.")
+    # Administrators read across every account; the per-account filter stays on for everyone else.
+    bypass(db)
     return user
 
 
@@ -249,14 +253,18 @@ def production_orders(
     order_ids = [order.id for order in orders]
     assignments = {}
     if order_ids:
-        active_schedule = select(Schedule.id).where(Schedule.is_active.is_(True)).scalar_subquery()
+        active_schedules = select(Schedule.id).where(Schedule.is_active.is_(True))
         rows = db.execute(
             select(ScheduleAssignment, Machine.code)
             .join(Machine, Machine.id == ScheduleAssignment.machine_id)
-            .where(ScheduleAssignment.schedule_id == active_schedule, ScheduleAssignment.order_id.in_(order_ids))
+            .where(ScheduleAssignment.schedule_id.in_(active_schedules), ScheduleAssignment.order_id.in_(order_ids))
         ).all()
         assignments = {assignment.order_id: (assignment, machine_code) for assignment, machine_code in rows}
-    machines = {machine.id: machine.code for machine in db.scalars(select(Machine)).all()}
+    required_ids = {order.required_machine_id for order in orders if order.required_machine_id}
+    machines = {
+        machine.id: machine.code
+        for machine in db.scalars(select(Machine).where(Machine.id.in_(required_ids))).all()
+    } if required_ids else {}
     items = []
     for order in orders:
         assignment = assignments.get(order.id)
@@ -326,9 +334,9 @@ def activity(
 def admin_settings(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
-    _: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ):
-    plant = db.scalar(select(SiteSettings).order_by(SiteSettings.id).limit(1))
+    plant = db.scalar(select(SiteSettings).where(SiteSettings.owner_id == admin.id).limit(1))
     return {
         "admin_email": settings.admin_email,
         "environment": settings.environment,

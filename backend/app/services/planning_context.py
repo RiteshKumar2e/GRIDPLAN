@@ -39,8 +39,9 @@ class PlanningContext:
 def require_settings(db: Session) -> SiteSettings:
     s = SettingsRepository(db).current()
     if s is None:
-        raise AppError("Plant settings are missing. Run `python -m scripts.seed` or create settings first.",
-                       code="settings_missing")
+        from app.services.workspace import ensure_workspace
+        s = ensure_workspace(db)
+        db.commit()
     return s
 
 

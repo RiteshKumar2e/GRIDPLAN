@@ -23,17 +23,18 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base, TimestampMixin, now_local as _now
+from app.database.tenancy import OwnedMixin
 
 # ---------------------------------------------------------------- settings
 
 
-class SiteSettings(Base, TimestampMixin):
-    """Single-row plant configuration used by the optimizer."""
+class SiteSettings(OwnedMixin, Base, TimestampMixin):
+    """Per-account plant configuration used by the optimizer (one row per owner)."""
 
     __tablename__ = "site_settings"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    plant_name: Mapped[str] = mapped_column(String(120), default="Demonstration Plant")
+    plant_name: Mapped[str] = mapped_column(String(120), default="My plant")
     currency: Mapped[str] = mapped_column(String(8), default="INR")
     horizon_start: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     horizon_days: Mapped[int] = mapped_column(Integer, default=3)
@@ -58,11 +59,11 @@ class SchemaMeta(Base):
 # ---------------------------------------------------------------- machines
 
 
-class Machine(Base, TimestampMixin):
+class Machine(OwnedMixin, Base, TimestampMixin):
     __tablename__ = "machines"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     machine_type: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
     capacity_per_hour: Mapped[float] = mapped_column(Float, nullable=False)  # units / hour
@@ -79,6 +80,7 @@ class Machine(Base, TimestampMixin):
     )
 
     __table_args__ = (
+        UniqueConstraint("owner_id", "code", name="uq_machine_owner_code"),
         CheckConstraint("capacity_per_hour > 0", name="ck_machine_capacity"),
         CheckConstraint("base_power_kw >= 0", name="ck_machine_power"),
         CheckConstraint("available_from_hour >= 0 AND available_to_hour <= 24 AND available_from_hour < available_to_hour",
@@ -87,7 +89,7 @@ class Machine(Base, TimestampMixin):
     )
 
 
-class MaintenanceWindow(Base, TimestampMixin):
+class MaintenanceWindow(OwnedMixin, Base, TimestampMixin):
     __tablename__ = "maintenance_windows"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -105,11 +107,11 @@ class MaintenanceWindow(Base, TimestampMixin):
 # ---------------------------------------------------------------- orders
 
 
-class Order(Base, TimestampMixin):
+class Order(OwnedMixin, Base, TimestampMixin):
     __tablename__ = "orders"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
     product_name: Mapped[str] = mapped_column(String(160), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
     processing_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -136,6 +138,7 @@ class Order(Base, TimestampMixin):
         return [link.predecessor_id for link in self.predecessor_links]
 
     __table_args__ = (
+        UniqueConstraint("owner_id", "code", name="uq_order_owner_code"),
         CheckConstraint("quantity > 0", name="ck_order_qty"),
         CheckConstraint("processing_minutes > 0", name="ck_order_duration"),
         CheckConstraint("priority BETWEEN 1 AND 4", name="ck_order_priority"),
@@ -146,7 +149,7 @@ class Order(Base, TimestampMixin):
     )
 
 
-class OrderDependency(Base):
+class OrderDependency(OwnedMixin, Base):
     __tablename__ = "order_dependencies"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -164,11 +167,11 @@ class OrderDependency(Base):
 # ---------------------------------------------------------------- tariffs
 
 
-class TariffProfile(Base, TimestampMixin):
+class TariffProfile(OwnedMixin, Base, TimestampMixin):
     __tablename__ = "tariff_profiles"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     valid_from: Mapped[date] = mapped_column(Date, nullable=False)
     valid_to: Mapped[date] = mapped_column(Date, nullable=False)
@@ -178,10 +181,13 @@ class TariffProfile(Base, TimestampMixin):
         back_populates="profile", cascade="all, delete-orphan", order_by="TariffRate.hour", lazy="selectin"
     )
 
-    __table_args__ = (CheckConstraint("valid_to >= valid_from", name="ck_tariff_validity"),)
+    __table_args__ = (
+        UniqueConstraint("owner_id", "name", name="uq_tariff_owner_name"),
+        CheckConstraint("valid_to >= valid_from", name="ck_tariff_validity"),
+    )
 
 
-class TariffRate(Base):
+class TariffRate(OwnedMixin, Base):
     __tablename__ = "tariff_rates"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -203,7 +209,7 @@ class TariffRate(Base):
 # ---------------------------------------------------------------- schedules & runs
 
 
-class OptimizationRun(Base):
+class OptimizationRun(OwnedMixin, Base):
     __tablename__ = "optimization_runs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -227,7 +233,7 @@ class OptimizationRun(Base):
     result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # KPIs, unscheduled, diagnostics
 
 
-class Schedule(Base):
+class Schedule(OwnedMixin, Base):
     __tablename__ = "schedules"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -253,7 +259,7 @@ class Schedule(Base):
     __table_args__ = (CheckConstraint("kind IN ('baseline','optimized','rescheduled','manual')", name="ck_sched_kind"),)
 
 
-class ScheduleAssignment(Base):
+class ScheduleAssignment(OwnedMixin, Base):
     __tablename__ = "schedule_assignments"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -278,7 +284,7 @@ class ScheduleAssignment(Base):
     )
 
 
-class Scenario(Base):
+class Scenario(OwnedMixin, Base):
     __tablename__ = "scenarios"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -291,7 +297,7 @@ class Scenario(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 
-class ActivityLog(Base):
+class ActivityLog(OwnedMixin, Base):
     __tablename__ = "activity_log"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

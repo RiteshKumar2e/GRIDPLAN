@@ -389,7 +389,9 @@ class SettingsService:
     def get(self) -> SiteSettings:
         s = self.repo.current()
         if s is None:
-            raise NotFoundError("Plant settings have not been initialised. Run `python -m scripts.seed`.")
+            from app.services.workspace import ensure_workspace
+            s = ensure_workspace(self.db)
+            self.db.commit()
         return s
 
     def update(self, data: SettingsIn) -> SiteSettings:
