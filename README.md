@@ -152,7 +152,7 @@ npm run dev                   # http://localhost:5173
 
 | Variable | Purpose |
 |---|---|
-| `VITE_API_BASE_URL` | hosted backend base URL: `https://gridplan-backend.vercel.app/api` |
+| `VITE_API_BASE_URL` | local development: `https://gridplan-backend.vercel.app/api`; Vercel: `/api` (proxied to the hosted backend) |
 | `VITE_SITE_URL` | public origin, used for sitemap.xml, robots.txt and the HTTPS redirect |
 | `VITE_SUPPORT_EMAIL` | optional; shows a clickable support e-mail in the footer and legal pages |
 | `VITE_ANALYTICS_DOMAIN`, `VITE_ANALYTICS_SRC` | optional Plausible-compatible analytics, loaded only after opt-in |
@@ -209,7 +209,7 @@ All endpoints are under `/api`; the full schema is at `/api/docs`. Health and au
 ## Production notes
 
 - Set `ENVIRONMENT=production` and `ENFORCE_HTTPS=true` on the backend, and serve both apps over HTTPS.
-- Set backend `FRONTEND_URL=https://gridplan-eight.vercel.app` for password-reset links and `ADDITIONAL_CORS_ORIGINS=http://localhost:5173` so the hosted API accepts local frontend development. Set frontend `VITE_API_BASE_URL=https://gridplan-backend.vercel.app/api` and `VITE_SITE_URL=https://gridplan-eight.vercel.app` in Vercel and before production builds.
+- Set backend `FRONTEND_URL=https://gridplan-eight.vercel.app` for password-reset links and `ADDITIONAL_CORS_ORIGINS=http://localhost:5173` so the hosted API accepts local frontend development. For local Vite, `VITE_API_BASE_URL` points directly to `https://gridplan-backend.vercel.app/api`; for the Vercel frontend, set it to `/api` so `frontend/vercel.json` proxies API requests through the frontend origin. Set `VITE_SITE_URL=https://gridplan-eight.vercel.app` for production builds.
 - For separate Vercel frontend/backend domains, set backend `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true` so the browser can send the HttpOnly session cookie cross-site.
 - Run several API workers only if they share the same Turso database. Writes are serialised per process.
 
@@ -221,8 +221,10 @@ Open [Vercel Dashboard](https://vercel.com/dashboard), select each project, then
 
 | Name | Value |
 |---|---|
-| `VITE_API_BASE_URL` | `https://gridplan-backend.vercel.app/api` |
+| `VITE_API_BASE_URL` | `/api` |
 | `VITE_SITE_URL` | `https://gridplan-eight.vercel.app` |
+
+`frontend/vercel.json` sends `/api/*` to the backend before applying the SPA fallback. This keeps deployed authentication requests same-origin; local development still calls the hosted backend directly.
 
 **Backend project** (Root Directory: `backend/`, FastAPI entrypoint: `index.py`):
 
