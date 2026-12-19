@@ -53,6 +53,10 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules')) {
               if (id.includes('recharts') || id.includes('d3-') || id.includes('victory')) return 'charts'
               if (id.includes('gsap')) return 'gsap'
+              // three.js and R3F stay in their own lazy chunk (only the portfolio card loads them).
+              if (id.includes('/three/') || id.includes('@react-three') || id.includes('its-fine') || id.includes('react-reconciler') || id.includes('react-use-measure') || id.includes('suspend-react') || id.includes('zustand')) return 'three'
+              if (id.includes('swiper')) return 'swiper'
+              if (id.includes('motion') || id.includes('lenis')) return 'motion'
               if (id.includes('react-hook-form') || id.includes('zod') || id.includes('@hookform')) return 'forms'
               if (id.includes('react') || id.includes('scheduler')) return 'react'
             }
