@@ -1,8 +1,10 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowRight, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { Link } from 'react-router-dom'
+import { ArrowRight, FlaskConical, Loader2, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../store/auth'
+import { errorMessage } from '../../services/http'
 import { reducedMotion } from '../../animations/motion'
 import { SUPPORT_EMAIL } from '../layout/Footer'
 
@@ -80,6 +82,41 @@ export function CtaLink({ to, children, variant = 'dark', icon: Icon = ArrowRigh
     <a href={to} className={cls} {...handlers} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {inner}
     </a>
+  )
+}
+
+export const DEMO_EMAIL_DOMAIN = '@demo.gridplan.invalid'
+
+/**
+ * Opens a temporary workspace preloaded with the fictional sample plant: no sign-up,
+ * so evaluators can try every screen at once. Signed-in users go straight to their workspace.
+ */
+export function DemoButton({ variant = 'dark', className = '', label = 'Try the demo plant' }: { variant?: CtaVariant; className?: string; label?: string }) {
+  const { status, tryDemo } = useAuth()
+  const navigate = useNavigate()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const cls = `group inline-flex h-12 items-center justify-center gap-2 rounded-[4px] px-5 text-[15px] font-medium transition-colors disabled:cursor-wait disabled:opacity-80 ${CTA[variant]} ${className}`
+  if (status === 'authenticated') return <CtaLink to="/overview" variant={variant} className={className}>Open workspace</CtaLink>
+  const start = async () => {
+    setBusy(true)
+    setError(null)
+    try {
+      await tryDemo()
+      navigate('/overview')
+    } catch (e) {
+      setError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+  return (
+    <span className="inline-flex flex-col">
+      <button type="button" onClick={start} disabled={busy} className={cls} aria-describedby={error ? 'demo-error' : undefined}>
+        {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FlaskConical className="size-4" aria-hidden />}
+        {busy ? 'Preparing demo plant…' : label}
+      </button>
+      {error && <span id="demo-error" role="alert" className="mt-1.5 text-xs text-error">{error}</span>}
+    </span>
   )
 }
 

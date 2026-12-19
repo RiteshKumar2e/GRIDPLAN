@@ -14,10 +14,9 @@ import 'swiper/css/pagination'
 import { reducedMotion } from '../animations/motion'
 import { AutomotiveArt, EnergyArt, FabricationArt, MachineryArt, SteelArt } from '../components/landing/IndustryArt'
 import { BASELINE_RULE, BASE_COST, OPT_COST, TOTAL_UNITS, PEAK_RATIO, RESCHEDULE_EVENTS, SAVING_PCT, SCENARIOS, inr, type ScenarioMetric } from '../components/landing/data'
-import { CtaLink, DEMO_HREF, Eyebrow, Section, SectionHeading, useScrollReveal } from '../components/landing/primitives'
+import { CtaLink, DemoButton, Eyebrow, Section, SectionHeading, useScrollReveal } from '../components/landing/primitives'
 import { CompareSchedules, HeroSchedule, RescheduleCompare, TariffDay } from '../components/landing/ScheduleViz'
 import { API_DOCS_URL, PublicLayout } from '../components/layout/PublicChrome'
-import { SUPPORT_EMAIL } from '../components/layout/Footer'
 import { usePageMeta } from '../hooks/useUi'
 import { useAuth } from '../store/auth'
 
@@ -169,13 +168,12 @@ function Hero() {
             Balance production deadlines, machine capacity, and dynamic electricity tariffs with optimized manufacturing schedules.
           </p>
           <div data-hero className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <CtaLink to="/platform">Explore the Platform</CtaLink>
-            {SUPPORT_EMAIL
-              ? <CtaLink to={DEMO_HREF} variant="outline" icon={null}>Request a Demo</CtaLink>
-              : <CtaLink to={status === 'authenticated' ? '/overview' : '/register'} variant="outline" icon={null}>
-                  {status === 'authenticated' ? 'Open workspace' : 'Create an account'}
-                </CtaLink>}
+            <DemoButton />
+            <CtaLink to="/platform" variant="outline">Explore the Platform</CtaLink>
           </div>
+          {status !== 'authenticated' && (
+            <p data-hero className="mt-3 text-xs text-ink-2">No sign-up: the demo opens a temporary workspace with a sample plant, deleted after 24 hours.</p>
+          )}
           <p data-hero className="mt-6 font-mono text-xs uppercase tracking-[0.12em] text-ink-2">
             Optimize production · Reduce energy costs · Deliver on time
           </p>
@@ -784,10 +782,8 @@ function FinalCta() {
           Bring production planning, energy costs, and operational constraints into one optimized scheduling workflow.
         </p>
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
-          <CtaLink to={signedIn ? '/overview' : '/register'}>Explore GRIDPLAN</CtaLink>
-          {SUPPORT_EMAIL
-            ? <CtaLink to={DEMO_HREF} variant="outline" icon={null}>Request a Demo</CtaLink>
-            : !signedIn && <CtaLink to="/login" variant="outline" icon={null}>Sign in</CtaLink>}
+          <DemoButton />
+          {!signedIn && <CtaLink to="/register" variant="outline" icon={null}>Create an account</CtaLink>}
         </div>
       </div>
     </section>

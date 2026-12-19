@@ -6,6 +6,8 @@ import { pageEnter, reducedMotion } from '../../animations/motion'
 import { useLocalStorage } from '../../hooks/useUi'
 import { trackPageView } from '../../services/analytics'
 import { usePlant } from '../../store/plant'
+import { useAuth } from '../../store/auth'
+import { DEMO_EMAIL_DOMAIN } from '../landing/primitives'
 import { Logo } from '../common/Logo'
 import { NavList, Sidebar } from '../navigation/Sidebar'
 import { UserMenu } from '../navigation/UserMenu'
@@ -18,6 +20,7 @@ export function AppShell() {
   const drawer = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
   const { settings } = usePlant()
+  const { user, logout } = useAuth()
 
   // Page transition + scroll reset + analytics page view on every route change.
   useEffect(() => {
@@ -74,7 +77,13 @@ export function AppShell() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col pt-14 lg:pt-0">
-        {settings?.is_demo_data && (
+        {user?.email.endsWith(DEMO_EMAIL_DOMAIN) && (
+          <div className="no-print border-b border-primary/20 bg-primary-tint px-4 py-1.5 text-center text-xs text-primary-deep">
+            <strong className="font-semibold">Temporary demo workspace.</strong> Explore freely; it is deleted after 24 hours ·{' '}
+            <Link to="/register" onClick={() => void logout()} className="underline underline-offset-2 hover:text-ink">create your own account</Link>
+          </div>
+        )}
+        {settings?.is_demo_data && !user?.email.endsWith(DEMO_EMAIL_DOMAIN) && (
           <div className="no-print border-b border-warning/25 bg-warning-tint px-4 py-1.5 text-center text-xs text-warning-ink">
             <strong className="font-semibold">Demonstration data.</strong> Orders, machines and tariffs describe a fictional plant ·{' '}
             <Link to="/settings" className="underline underline-offset-2 hover:text-ink">plant settings</Link>

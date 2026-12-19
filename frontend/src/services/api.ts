@@ -56,6 +56,8 @@ export const api = {
     session: () => data(http.get<{ user: User | null }>('/auth/session')),
     login: (body: { email: string; password: string; remember: boolean }) => data(http.post<User>('/auth/login', body)),
     register: (body: RegisterInput) => data(http.post<User>('/auth/register', body)),
+    /** Temporary workspace preloaded with the sample plant; no sign-up. */
+    demo: () => data(http.post<User>('/auth/demo')),
     logout: () => http.post('/auth/logout'),
     forgotPassword: (email: string) => data(http.post<{ message: string }>('/auth/forgot-password', { email })),
     checkResetToken: (token: string) => data(http.get<{ valid: boolean; email_hint: string | null }>('/auth/reset-password', { params: { token } })),

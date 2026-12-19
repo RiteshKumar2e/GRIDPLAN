@@ -10,6 +10,8 @@ interface AuthCtx {
   status: Status
   login: (email: string, password: string, remember: boolean) => Promise<User>
   register: (body: RegisterInput) => Promise<User>
+  /** Open a temporary demo workspace (no sign-up). */
+  tryDemo: () => Promise<User>
   logout: () => Promise<void>
   refresh: () => Promise<void>
 }
@@ -70,6 +72,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }, [])
 
+  const tryDemo = useCallback(async () => {
+    const u = await api.auth.demo()
+    setUser(u)
+    setStatus('authenticated')
+    return u
+  }, [])
+
   const logout = useCallback(async () => {
     try {
       await api.auth.logout()
@@ -79,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const value = useMemo(() => ({ user, status, login, register, logout, refresh }), [user, status, login, register, logout, refresh])
+  const value = useMemo(() => ({ user, status, login, register, tryDemo, logout, refresh }), [user, status, login, register, tryDemo, logout, refresh])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
