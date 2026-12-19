@@ -319,7 +319,12 @@ def solve(
     # Objective.
     if objective == "energy":
         big_m = max_cost_total + 1
-        obj = sum(cost_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)
+        # Tie-breaker: among schedules of equal cost, prefer the one that finishes
+        # earliest.  Cost is scaled so total completion time (at most H per job)
+        # can never outweigh a single cost unit; without this, equal-cost plans
+        # are chosen arbitrarily and the same data can report different makespans.
+        tie = H * len(jobs) + 1
+        obj = tie * (sum(cost_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)) + sum(completion_terms)
     else:
         big_m = H * len(jobs) + 1
         obj = sum(completion_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)
