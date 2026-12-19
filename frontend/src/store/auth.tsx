@@ -26,11 +26,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      setUser(await api.auth.me())
-      setStatus('authenticated')
-    } catch (e) {
+      const { user: current } = await api.auth.session()
+      setUser(current)
+      setStatus(current ? 'authenticated' : 'anonymous')
+    } catch {
       setUser(null)
-      setStatus(e instanceof ApiError && e.status === 401 ? 'anonymous' : 'unreachable')
+      setStatus('unreachable')
     }
   }, [])
 

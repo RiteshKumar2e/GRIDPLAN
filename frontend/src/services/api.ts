@@ -52,6 +52,8 @@ export interface OrderQuery {
 export const api = {
   auth: {
     me: () => data(http.get<User>('/auth/me')),
+    /** Always 200: { user } when signed in, { user: null } otherwise (keeps the console clean). */
+    session: () => data(http.get<{ user: User | null }>('/auth/session')),
     login: (body: { email: string; password: string; remember: boolean }) => data(http.post<User>('/auth/login', body)),
     register: (body: RegisterInput) => data(http.post<User>('/auth/register', body)),
     logout: () => http.post('/auth/logout'),

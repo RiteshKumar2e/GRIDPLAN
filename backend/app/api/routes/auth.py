@@ -27,6 +27,7 @@ from app.schemas.auth import (
     RegisterIn,
     ResetCheckOut,
     ResetPasswordIn,
+    SessionOut,
     UserOut,
 )
 from app.services.mailer import send_password_reset
@@ -172,6 +173,19 @@ def logout(
 @router.get("/me", response_model=UserOut)
 def me(user: User = Depends(get_current_user)):
     return user
+
+
+@router.get("/session", response_model=SessionOut)
+def current_session(request: Request, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    """Who is signed in, without treating "nobody" as an error.
+
+    Browsers log every 4xx response in the console, so the frontend checks the session here
+    (always 200) on page load. Protected endpoints and /auth/me still answer 401.
+    """
+    try:
+        return {"user": get_current_user(request, db, settings)}
+    except NotAuthenticated:
+        return {"user": None}
 
 
 @router.post("/forgot-password", response_model=MessageOut)

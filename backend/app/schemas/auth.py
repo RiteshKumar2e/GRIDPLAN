@@ -92,6 +92,10 @@ class UserOut(BaseModel):
     last_login_at: datetime | None
 
 
+class SessionOut(BaseModel):
+    user: UserOut | None
+
+
 class MessageOut(BaseModel):
     message: str
 
