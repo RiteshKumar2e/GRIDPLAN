@@ -327,6 +327,7 @@ def test_admin_sees_every_account_but_users_do_not(client, seeded, monkeypatch):
     password = "Admin-Test-Password-2026"
     monkeypatch.setenv("ADMIN_EMAIL", "admin@gridplan.example")
     monkeypatch.setenv("ADMIN_PASSWORD_HASH", hash_password(password))
+    monkeypatch.setenv("ADMIN_PASSWORD", password)  # a plain ADMIN_PASSWORD in .env would win otherwise
     get_settings.cache_clear()
     try:
         with Session(get_engine()) as db:

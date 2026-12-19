@@ -319,12 +319,7 @@ def solve(
     # Objective.
     if objective == "energy":
         big_m = max_cost_total + 1
-        # Tie-breaker: among schedules of equal cost, prefer the one that finishes
-        # earliest.  Cost is scaled so total completion time (at most H per job)
-        # can never outweigh a single cost unit; without this, equal-cost plans
-        # are chosen arbitrarily and the same data can report different makespans.
-        tie = H * len(jobs) + 1
-        obj = tie * (sum(cost_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)) + sum(completion_terms)
+        obj = sum(cost_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)
     else:
         big_m = H * len(jobs) + 1
         obj = sum(completion_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)
@@ -336,6 +331,27 @@ def solve(
     solver.parameters.random_seed = 7
     status = solver.Solve(model)
     result.status = STATUS_NAMES.get(status, "unknown")
+
+    # Tie-break (lexicographic, second phase): many schedules can share the minimum
+    # cost, and CP-SAT would otherwise return any one of them, so the same data
+    # could report different completion times.  When the cost is proven optimal,
+    # hold it fixed and finish the work as early as possible.  If this pass does
+    # not finish, the phase-one solution is kept unchanged.
+    if objective == "energy" and status == cp_model.OPTIMAL and completion_terms:
+        best = int(round(solver.ObjectiveValue()))
+        remaining = max(0.0, float(time_limit_s) - solver.WallTime())
+        if remaining >= 0.5:
+            for v in list(start_v.values()) + list(end_v.values()) + list(sched.values()):
+                model.AddHint(v, solver.Value(v))
+            model.Add(obj == best)
+            model.Minimize(sum(completion_terms))
+            tie = cp_model.CpSolver()
+            tie.parameters.max_time_in_seconds = min(remaining, max(1.0, float(time_limit_s) * 0.25))
+            tie.parameters.num_search_workers = workers
+            tie.parameters.random_seed = 7
+            tie_status = tie.Solve(model)
+            if tie_status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
+                solver = tie  # same cost, earliest completion found
 
     if status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         placements = list(fixed_placements)
