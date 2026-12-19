@@ -56,29 +56,29 @@ export default function App() {
         <ConsentProvider>
           <AuthProvider>
             <>
-            <PortfolioPromotion />
-            <Routes>
-              <Route index element={bare(<LandingPage />)} />
-              <Route path="login" element={bare(<LoginPage />)} />
-              <Route path="register" element={bare(<RegisterPage />)} />
-              <Route path="forgot-password" element={bare(<ForgotPasswordPage />)} />
-              <Route path="reset-password" element={bare(<ResetPasswordPage />)} />
-              <Route path="privacy" element={publicPage(<PrivacyPage />)} />
-              <Route path="terms" element={publicPage(<TermsPage />)} />
-              <Route element={<Workspace />}>
-                <Route path="overview" element={page(<OverviewPage />)} />
-                <Route path="orders" element={page(<OrdersPage />)} />
-                <Route path="machines" element={page(<MachinesPage />)} />
-                <Route path="tariffs" element={page(<TariffsPage />)} />
-                <Route path="schedule" element={page(<SchedulePage />)} />
-                <Route path="optimization" element={page(<OptimizationPage />)} />
-                <Route path="rescheduling" element={page(<ReschedulingPage />)} />
-                <Route path="scenarios" element={page(<ScenariosPage />)} />
-                <Route path="reports" element={page(<ReportsPage />)} />
-                <Route path="settings" element={page(<SettingsPage />)} />
-              </Route>
-              <Route path="*" element={publicPage(<NotFoundPage />)} />
-            </Routes>
+              <PortfolioPromotion />
+              <Routes>
+                <Route index element={bare(<LandingPage />)} />
+                <Route path="login" element={bare(<LoginPage />)} />
+                <Route path="register" element={bare(<RegisterPage />)} />
+                <Route path="forgot-password" element={bare(<ForgotPasswordPage />)} />
+                <Route path="reset-password" element={bare(<ResetPasswordPage />)} />
+                <Route path="privacy" element={publicPage(<PrivacyPage />)} />
+                <Route path="terms" element={publicPage(<TermsPage />)} />
+                <Route element={<Workspace />}>
+                  <Route path="overview" element={page(<OverviewPage />)} />
+                  <Route path="orders" element={page(<OrdersPage />)} />
+                  <Route path="machines" element={page(<MachinesPage />)} />
+                  <Route path="tariffs" element={page(<TariffsPage />)} />
+                  <Route path="schedule" element={page(<SchedulePage />)} />
+                  <Route path="optimization" element={page(<OptimizationPage />)} />
+                  <Route path="rescheduling" element={page(<ReschedulingPage />)} />
+                  <Route path="scenarios" element={page(<ScenariosPage />)} />
+                  <Route path="reports" element={page(<ReportsPage />)} />
+                  <Route path="settings" element={page(<SettingsPage />)} />
+                </Route>
+                <Route path="*" element={publicPage(<NotFoundPage />)} />
+              </Routes>
             </>
           </AuthProvider>
         </ConsentProvider>

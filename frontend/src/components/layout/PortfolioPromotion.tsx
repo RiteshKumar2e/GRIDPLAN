@@ -1,8 +1,9 @@
 import { gsap } from 'gsap'
 import { ArrowUpRight, Layers, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { reducedMotion } from '../../animations/motion'
+import { useAuth } from '../../store/auth'
 
 const SHOW_AFTER_MS = 105_000
 const IDLE_BEFORE_SHOW_MS = 8_000
@@ -33,8 +34,10 @@ function markShownThisSession(): void {
 /** A delayed, non-modal portfolio invitation; it never takes focus or interrupts auth forms. */
 export function PortfolioPromotion() {
   const { pathname } = useLocation()
+  const { status } = useAuth()
   const [open, setOpen] = useState(false)
-  const authRoute = useRef(false)
+  const [footerOffset, setFooterOffset] = useState(24)
+  const eligible = useRef(false)
   const panel = useRef<HTMLElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const arrow = useRef<SVGSVGElement>(null)
@@ -45,9 +48,10 @@ export function PortfolioPromotion() {
   const animation = useRef<gsap.core.Timeline | null>(null)
   const closing = useRef(false)
 
-  useEffect(() => {
-    authRoute.current = AUTH_PATHS.has(pathname)
-  }, [pathname])
+  useLayoutEffect(() => {
+    eligible.current = status === 'anonymous' && !AUTH_PATHS.has(pathname)
+    lastActivity.current = performance.now()
+  }, [pathname, status])
 
   useEffect(() => {
     if (wasShownThisSession()) {
@@ -58,6 +62,7 @@ export function PortfolioPromotion() {
     const now = () => performance.now()
     lastTick.current = now()
     lastActivity.current = now()
+    let timer: number | undefined
     const markActivity = () => {
       lastActivity.current = now()
     }
@@ -65,44 +70,79 @@ export function PortfolioPromotion() {
       lastActivity.current = now()
       lastTick.current = now()
     }
-
-    const tick = () => {
-      const current = now()
-      const visible = document.visibilityState === 'visible'
-      if (visible && !authRoute.current) elapsed.current += current - lastTick.current
-      lastTick.current = current
-
-      const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
-      if (
-        !shown.current &&
-        visible &&
-        !authRoute.current &&
-        elapsed.current >= SHOW_AFTER_MS &&
-        current - lastActivity.current >= IDLE_BEFORE_SHOW_MS &&
-        !hasActiveForm() &&
-        !dialogOpen
-      ) {
-        shown.current = true
-        markShownThisSession()
-        setOpen(true)
-      }
-    }
-
-    window.addEventListener('pointerdown', markActivity, { passive: true })
-    window.addEventListener('keydown', markActivity)
-    window.addEventListener('scroll', markActivity, { passive: true })
-    window.addEventListener('touchstart', markActivity, { passive: true })
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    const timer = window.setInterval(tick, 1000)
-    return () => {
-      window.clearInterval(timer)
+    const stopTracking = () => {
+      if (timer !== undefined) window.clearInterval(timer)
       window.removeEventListener('pointerdown', markActivity)
+      window.removeEventListener('pointermove', markActivity)
       window.removeEventListener('keydown', markActivity)
       window.removeEventListener('scroll', markActivity)
       window.removeEventListener('touchstart', markActivity)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
+
+    const tick = () => {
+      const current = now()
+      const visible = document.visibilityState === 'visible'
+      if (visible && eligible.current) elapsed.current += current - lastTick.current
+      lastTick.current = current
+
+      const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
+      const privacyNoticeOpen = Boolean(document.querySelector('[aria-label="Privacy preferences"]'))
+      if (
+        !shown.current &&
+        visible &&
+        eligible.current &&
+        elapsed.current >= SHOW_AFTER_MS &&
+        current - lastActivity.current >= IDLE_BEFORE_SHOW_MS &&
+        !hasActiveForm() &&
+        !dialogOpen &&
+        !privacyNoticeOpen
+      ) {
+        shown.current = true
+        markShownThisSession()
+        setOpen(true)
+        stopTracking()
+      }
+    }
+
+    window.addEventListener('pointerdown', markActivity, { passive: true })
+    window.addEventListener('pointermove', markActivity, { passive: true })
+    window.addEventListener('keydown', markActivity)
+    window.addEventListener('scroll', markActivity, { passive: true })
+    window.addEventListener('touchstart', markActivity, { passive: true })
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    timer = window.setInterval(tick, 1000)
+    return stopTracking
   }, [])
+
+  useEffect(() => {
+    if (!open) return
+    const footer = document.querySelector('footer')
+    if (!footer) return
+    let frame = 0
+    const updateOffset = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const visibleFooter = window.innerHeight - footer.getBoundingClientRect().top
+        const panelHeight = panel.current?.offsetHeight ?? 0
+        const maxOffset = Math.max(24, window.innerHeight - panelHeight - 16)
+        const nextOffset = Math.round(Math.min(Math.max(24, visibleFooter + 20), maxOffset))
+        setFooterOffset((previous) => Math.abs(previous - nextOffset) < 8 ? previous : nextOffset)
+      })
+    }
+    const observer = new IntersectionObserver(updateOffset, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] })
+    observer.observe(footer)
+    window.addEventListener('resize', updateOffset)
+    window.addEventListener('scroll', updateOffset, { passive: true })
+    updateOffset()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateOffset)
+      window.removeEventListener('scroll', updateOffset)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open || !panel.current || reducedMotion()) return
@@ -184,28 +224,33 @@ export function PortfolioPromotion() {
   if (!open) return null
 
   return (
-    <aside
-      ref={panel}
-      role="region"
-      aria-label="Portfolio invitation"
-      className="pointer-events-none fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[55] w-[min(22rem,calc(100vw-2rem))] sm:bottom-6 sm:right-6"
-      style={{ perspective: '1000px', transformStyle: 'preserve-3d' }}
+    <div
+      className="pointer-events-none fixed right-4 z-[55] w-[min(22rem,calc(100vw-2rem))] sm:right-6"
+      style={{ bottom: `calc(${footerOffset}px + env(safe-area-inset-bottom))`, perspective: '1000px' }}
     >
-      <div
-        ref={card}
-        onPointerEnter={() => tilt(true)}
-        onPointerLeave={() => tilt(false)}
-        className="pointer-events-auto relative overflow-hidden rounded-lg border border-[#D8C8B9] bg-[#F7F1E8] p-4 text-ink shadow-[0_24px_70px_-28px_rgba(40,20,25,0.65),0_8px_24px_-12px_rgba(40,20,25,0.3)] sm:p-5"
+      <aside
+        ref={panel}
+        role="region"
+        aria-label="Portfolio invitation"
+        aria-live="polite"
+        className="pointer-events-auto"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full border border-primary/10" />
-        <div aria-hidden className="pointer-events-none absolute -right-5 -top-7 size-20 rotate-12 rounded-lg border border-primary/10 bg-white/30" />
+        <div
+          ref={card}
+          onPointerEnter={() => tilt(true)}
+          onPointerLeave={() => tilt(false)}
+          className="relative overflow-hidden rounded-lg border border-[#D8C8B9] bg-[#F7F1E8] p-4 text-ink shadow-[0_24px_70px_-28px_rgba(40,20,25,0.65),0_8px_24px_-12px_rgba(40,20,25,0.3)] sm:p-5"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full border border-primary/10" />
+          <div aria-hidden className="pointer-events-none absolute -right-5 -top-7 size-20 rotate-12 rounded-lg border border-primary/10 bg-white/30" />
 
         <div className="relative flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-primary-2">Build by Ritesh Kumar</p>
+            <p className="font-mono text-[10px] tracking-[0.12em] text-primary-2">Build by Ritesh Kumar</p>
             <h2 className="mt-1 text-lg font-semibold leading-tight tracking-[-0.02em] text-ink">Check out my Portfolio</h2>
-          </div>
+            </div>
           <button
             type="button"
             onClick={dismiss}
@@ -257,6 +302,7 @@ export function PortfolioPromotion() {
           </button>
         </div>
       </div>
-    </aside>
+      </aside>
+    </div>
   )
 }

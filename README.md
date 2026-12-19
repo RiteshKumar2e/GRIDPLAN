@@ -21,6 +21,7 @@ Built for HackDay 2.0, problem **IND03: Dynamically Scheduled Production Based o
   - An opt-in, cookie-less analytics banner.
   - A sitemap, robots.txt, Open Graph image and favicon set.
   - HTTPS enforcement and security headers, rate limiting, and animations that respect reduced-motion settings.
+  - Footer social links and a delayed, session-limited portfolio invitation that does not interrupt sign-in forms.
 
 ## How the optimizer works
 

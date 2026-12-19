@@ -15,7 +15,8 @@ This file records what has been built so far, what is half-done and what is stil
 | Planning workspace: 10 app pages | Done |
 | Launch checklist (SEO, 404, privacy and terms, consent, mobile menu …) | Done |
 | Landing page (`/`) | Code written, type-check passes, **not yet visually verified** |
-| Footer, "Built by Ritesh Kumar" popup | Implemented; existing accessible modal includes the requested links |
+| Footer, "Built by Ritesh Kumar" credit | Implemented with small LinkedIn, GitHub and email links |
+| Delayed portfolio promotion | Separate floating panel; appears once per session after an idle dwell |
 | Login, Register, Forgot and Reset password pages | Frontend and FastAPI endpoints implemented |
 | Protected app routes | Frontend redirects and backend API authentication implemented |
 | README ("professional and interactive") | Basic README exists, **upgrade pending** |
@@ -96,8 +97,8 @@ The Overview moved to `/overview`. The landing page sections are:
 
 ### Footer and developer credit
 - Footer columns: Platform, Resources and Account. The bottom row has the copyright, Privacy, Terms and **"Built by Ritesh Kumar"**.
-- Clicking the credit opens a popup with the portfolio (most prominent), LinkedIn, GitHub and email. It uses GSAP animation and closes on Escape or a backdrop click.
-- Lucide 1.x has no brand logos, so LinkedIn uses a briefcase icon and GitHub uses a code icon.
+- LinkedIn and GitHub open in new tabs; email opens the default mail application.
+- A separate non-modal portfolio promotion appears after 105 seconds of visible, idle browsing, pauses on auth routes, and is shown once per browser session.
 
 ### Authentication (frontend part)
 - Pages: `/login`, `/register`, `/forgot-password` and `/reset-password?token=…`.
