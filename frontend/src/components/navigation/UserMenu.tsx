@@ -33,7 +33,7 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
       <button
         onClick={signOut}
         disabled={busy}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm text-ivory/70 hover:bg-ivory/10 hover:text-ivory disabled:opacity-50"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-ivory/70 hover:bg-ivory/10 hover:text-ivory disabled:opacity-50 lg:size-8"
         aria-label="Sign out"
         title="Sign out"
       >

@@ -123,7 +123,7 @@ export default function ScenariosPage() {
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Scenario preset">
                   {[...(presets.data ?? []), { key: 'custom', name: 'Custom', description: 'Set every parameter yourself.' }].map((p) => (
                     <button key={p.key} type="button" role="radio" aria-checked={preset === p.key} title={p.description} onClick={() => choosePreset(p.key)}
-                      className={`rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors ${preset === p.key ? 'border-primary bg-primary text-ivory' : 'border-line-strong bg-surface text-ink-2 hover:bg-cream hover:text-ink'}`}>
+                      className={`min-h-11 rounded-sm border px-2.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${preset === p.key ? 'border-primary bg-primary text-ivory' : 'border-line-strong bg-surface text-ink-2 hover:bg-cream hover:text-ink'}`}>
                       {p.name}
                     </button>
                   ))}

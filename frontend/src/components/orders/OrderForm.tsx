@@ -68,7 +68,9 @@ export function OrderForm({ order, orders, machines, defaultStart, onSubmit, onC
     () => [...new Set(machines.filter((m) => m.machine_type === machineType).flatMap((m) => m.supported_operations))].sort(),
     [machines, machineType],
   )
-  useEffect(() => setServerError(null), [machineType])
+  useEffect(() => {
+    setServerError(null)
+  }, [machineType])
 
   const submit = handleSubmit(async (v) => {
     setServerError(null)

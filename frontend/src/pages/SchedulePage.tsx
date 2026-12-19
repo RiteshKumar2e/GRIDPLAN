@@ -51,7 +51,9 @@ export default function SchedulePage() {
       setDayStart(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime())
     }
   }, [s?.horizon_start]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => setSelected((cur) => (cur && s ? s.assignments.find((a) => a.id === cur.id) ?? null : null)), [s])
+  useEffect(() => {
+    setSelected((cur) => (cur && s ? s.assignments.find((a) => a.id === cur.id) ?? null : null))
+  }, [s])
 
   const types = useMemo(() => [...new Set((machines.data ?? []).map((m) => m.machine_type))].sort(), [machines.data])
   const errors = s?.conflicts.filter((c) => c.severity === 'error') ?? []
@@ -115,7 +117,7 @@ export default function SchedulePage() {
           <>
             {s && !s.is_active && <Button icon={Power} onClick={activate}>Activate this version</Button>}
             <Link to="/rescheduling"><Button icon={CalendarSync}>Reschedule</Button></Link>
-            <Link to="/optimization"><Button variant="primary" icon={Sigma}>Optimize</Button></Link>
+            <Link to="/workspace/optimization"><Button variant="primary" icon={Sigma}>Optimize</Button></Link>
           </>
         }
       />
@@ -125,7 +127,7 @@ export default function SchedulePage() {
 
       {versions.data && versions.data.length === 0 && (
         <Panel>
-          <EmptyState icon={ChartGantt} title="No schedules yet" action={<Link to="/optimization"><Button variant="primary" icon={Sigma}>Run the optimizer</Button></Link>}>
+          <EmptyState icon={ChartGantt} title="No schedules yet" action={<Link to="/workspace/optimization"><Button variant="primary" icon={Sigma}>Run the optimizer</Button></Link>}>
             The first optimization run stores an energy-agnostic baseline and the optimized schedule.
           </EmptyState>
         </Panel>
@@ -169,9 +171,9 @@ export default function SchedulePage() {
               <label className="relative lg:w-64">
                 <span className="sr-only">Highlight orders</span>
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" aria-hidden />
-                <input value={highlight} onChange={(e) => setHighlight(e.target.value)} placeholder="Highlight order or product" className="field-input h-8 py-1 pl-8 text-xs" />
+                <input value={highlight} onChange={(e) => setHighlight(e.target.value)} placeholder="Highlight order or product" className="field-input h-11 py-1 pl-8 text-xs lg:h-8" />
               </label>
-              <select aria-label="Filter machine type" value={filterType} onChange={(e) => setFilterType(e.target.value)} className="field-input h-8 py-1 text-xs lg:w-44">
+              <select aria-label="Filter machine type" value={filterType} onChange={(e) => setFilterType(e.target.value)} className="field-input h-11 py-1 text-xs lg:h-8 lg:w-44">
                 <option value="">All machine types</option>
                 {types.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>

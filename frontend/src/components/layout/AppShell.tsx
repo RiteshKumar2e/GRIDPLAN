@@ -49,7 +49,7 @@ export function AppShell() {
         <Logo tone="dark" className="h-7 w-auto" />
         <button
           onClick={() => setMenuOpen((o) => !o)}
-          className="inline-flex size-10 items-center justify-center rounded-sm text-ivory hover:bg-ivory/10"
+          className="inline-flex size-11 items-center justify-center rounded-sm text-ivory hover:bg-ivory/10"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
@@ -63,7 +63,7 @@ export function AppShell() {
           <div ref={drawer} role="dialog" aria-modal="true" aria-label="Navigation" className="absolute inset-y-0 left-0 flex w-[min(20rem,86vw)] flex-col bg-primary-deep text-ivory">
             <div className="flex h-14 items-center justify-between px-3">
               <Logo tone="dark" className="h-7 w-auto" animate={false} />
-              <button onClick={() => setMenuOpen(false)} className="inline-flex size-10 items-center justify-center rounded-sm hover:bg-ivory/10" aria-label="Close menu">
+              <button onClick={() => setMenuOpen(false)} className="inline-flex size-11 items-center justify-center rounded-sm hover:bg-ivory/10" aria-label="Close menu">
                 <X className="size-5" />
               </button>
             </div>

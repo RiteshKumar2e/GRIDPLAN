@@ -3,8 +3,8 @@ import {
   ArrowDown, ArrowRight, BookOpen, CalendarClock, ClipboardList, Flag, Gauge, LayoutGrid, ShieldCheck, Sigma, Timer, Wrench, Zap,
   type LucideIcon,
 } from 'lucide-react'
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { reducedMotion } from '../animations/motion'
 import { AutomotiveArt, EnergyArt, FabricationArt, MachineryArt, SteelArt } from '../components/landing/IndustryArt'
 import { BASE_COST, OPT_COST, PEAK_RATIO, RESCHEDULE_EVENTS, SAVING_PCT, SCENARIOS, inr, type ScenarioMetric } from '../components/landing/data'
@@ -18,18 +18,10 @@ import { useAuth } from '../store/auth'
 export default function LandingPage() {
   usePageMeta('', 'GRIDPLAN schedules production orders on the right machines at the right time, so energy-intensive work runs in cheaper tariff periods without missing deadlines.')
   const root = useRef<HTMLDivElement>(null)
-  const { hash } = useLocation()
   useScrollReveal(root)
 
-  // Hash links (/#optimization) scroll to their section, also when arriving from another page.
-  useEffect(() => {
-    if (!hash) return
-    const el = document.getElementById(hash.slice(1))
-    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }))
-  }, [hash])
-
   return (
-    <PublicLayout>
+    <PublicLayout footer>
       <div ref={root}>
         <Hero />
         <Challenge />
@@ -43,6 +35,59 @@ export default function LandingPage() {
         <FinalCta />
       </div>
     </PublicLayout>
+  )
+}
+
+function ProductPageFrame({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null)
+  useScrollReveal(root)
+  return (
+    <PublicLayout>
+      <div ref={root}>{children}</div>
+    </PublicLayout>
+  )
+}
+
+export function PlatformPage() {
+  usePageMeta('Platform', 'Explore GRIDPLAN production planning, machine management, and energy tariff management in one scheduling platform.')
+  return (
+    <ProductPageFrame>
+      <Platform />
+      <PlatformCapabilities />
+      <FinalCta />
+    </ProductPageFrame>
+  )
+}
+
+export function HowItWorksPage() {
+  usePageMeta('How It Works', 'See how GRIDPLAN configures plant data, optimizes production schedules, evaluates outcomes, and reschedules around change.')
+  return (
+    <ProductPageFrame>
+      <HowItWorks />
+      <Rescheduling />
+      <FinalCta />
+    </ProductPageFrame>
+  )
+}
+
+export function OptimizationOverviewPage() {
+  usePageMeta('Optimization', 'Learn how GRIDPLAN uses CP-SAT mathematical optimization to schedule production around machine, deadline, and energy constraints.')
+  return (
+    <ProductPageFrame>
+      <Engine />
+      <Scenarios />
+      <FinalCta />
+    </ProductPageFrame>
+  )
+}
+
+export function SolutionsPage() {
+  usePageMeta('Solutions', 'Explore GRIDPLAN applications for steel, automotive components, industrial machinery, fabrication, and energy-intensive manufacturing.')
+  return (
+    <ProductPageFrame>
+      <Industries />
+      <FinalCta />
+    </ProductPageFrame>
   )
 }
 
@@ -62,14 +107,14 @@ function Hero() {
       <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-5 pb-20 pt-14 sm:px-8 sm:pt-20 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14 lg:pb-28">
         <div ref={text}>
           <div data-hero><Eyebrow>Production scheduling · Energy optimization</Eyebrow></div>
-          <h1 id="hero-title" data-hero className="mt-6 text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl lg:text-[4.1rem]">
+          <h1 id="hero-title" data-hero className="mt-6 text-[clamp(2.25rem,8vw,2.75rem)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl lg:text-[4.1rem]">
             Production,<br /><span className="text-primary">Scheduled Smarter.</span>
           </h1>
           <p data-hero className="mt-6 max-w-xl text-lg leading-relaxed text-ink-2">
             Balance production deadlines, machine capacity, and dynamic electricity tariffs with optimized manufacturing schedules.
           </p>
           <div data-hero className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <CtaLink to="/#platform" icon={ArrowDown}>Explore the Platform</CtaLink>
+            <CtaLink to="/platform" icon={ArrowDown}>Explore the Platform</CtaLink>
             {SUPPORT_EMAIL
               ? <CtaLink to={DEMO_HREF} variant="outline" icon={null}>Request a Demo</CtaLink>
               : <CtaLink to={status === 'authenticated' ? '/overview' : '/register'} variant="outline" icon={null}>
@@ -154,7 +199,7 @@ const OUTPUTS = [
 
 function Platform() {
   return (
-    <Section id="platform" label="Introducing GRIDPLAN">
+    <Section label="Introducing GRIDPLAN">
       <SectionHeading eyebrow="Introducing GRIDPLAN" title="One schedule. Multiple constraints. Better decisions.">
         <p>GRIDPLAN brings every input that shapes a production plan into one model, and returns a single schedule that respects all of them while minimising energy cost.</p>
       </SectionHeading>
@@ -214,6 +259,30 @@ function Platform() {
   )
 }
 
+function PlatformCapabilities() {
+  const capabilities = [
+    { Icon: ClipboardList, title: 'Production planning', description: 'Organize orders by product, quantity, release time, priority, and delivery deadline.' },
+    { Icon: CalendarClock, title: 'Machine management', description: 'Model capacity, operating hours, compatible work, and planned maintenance windows.' },
+    { Icon: Zap, title: 'Energy tariff management', description: 'Represent peak, normal, and off-peak prices alongside site power limits.' },
+  ]
+  return (
+    <Section label="Platform capabilities" className="bg-surface">
+      <SectionHeading eyebrow="Platform capabilities" title="Bring plant planning inputs together.">
+        <p>Keep the operational details that shape a feasible production plan connected to the energy costs that shape a better one.</p>
+      </SectionHeading>
+      <ul className="mt-10 grid gap-4 md:grid-cols-3">
+        {capabilities.map(({ Icon, title, description }) => (
+          <li key={title} data-reveal className="rounded-[6px] border border-line bg-ivory p-6">
+            <Icon className="size-5 text-primary-2" aria-hidden />
+            <h3 className="mt-4 text-lg font-semibold text-ink">{title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-2">{description}</p>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  )
+}
+
 function Connector() {
   return (
     <div aria-hidden className="flex items-center justify-center text-line-strong">
@@ -226,14 +295,14 @@ function Connector() {
 // ------------------------------------------------------------------ D. how it works
 const STEPS = [
   { n: '01', t: 'Configure', d: 'Define machines, production orders, deadlines, maintenance windows and electricity tariffs, or import orders from CSV.', to: '/orders', link: 'Production orders' },
-  { n: '02', t: 'Optimize', d: 'Generate a schedule with mathematical optimization. Every run reports whether the result is proven optimal or only feasible.', to: '/optimization', link: 'Optimization' },
+  { n: '02', t: 'Optimize', d: 'Generate a schedule with mathematical optimization. Every run reports whether the result is proven optimal or only feasible.', to: '/workspace/optimization', link: 'Optimization' },
   { n: '03', t: 'Evaluate', d: 'Compare energy cost, cost by tariff period, machine utilization and deadline compliance against a baseline plan.', to: '/reports', link: 'Reports' },
   { n: '04', t: 'Reschedule', d: 'When tariffs or shop-floor conditions change, re-plan the remaining work while finished and running work stays fixed.', to: '/rescheduling', link: 'Rescheduling' },
 ]
 
 function HowItWorks() {
   return (
-    <Section id="how-it-works" label="How it works" className="bg-surface">
+    <Section label="How it works" className="bg-surface">
       <SectionHeading eyebrow="How it works" title="From plant data to an optimized plan in four steps." />
       <ol className="mt-14 grid border-t-2 border-ink sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map((s, i) => (
@@ -266,8 +335,8 @@ const CONSTRAINTS: [string, string][] = [
 
 function Engine() {
   return (
-    <section id="optimization" aria-label="Optimization engine" className="bg-grid-dark scroll-mt-20 border-b border-primary-deep bg-primary-deep text-ivory">
-      <div className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-28">
+    <section aria-label="Optimization engine" className="bg-grid-dark border-b border-primary-deep bg-primary-deep text-ivory">
+      <div className="mx-auto max-w-[1200px] px-5 py-14 sm:px-8 sm:py-20 lg:py-28">
         <div className="grid gap-14 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
           <div>
             <SectionHeading tone="dark" eyebrow="Optimization engine" title="Scheduling driven by mathematical optimization.">
@@ -345,7 +414,7 @@ function Rescheduling() {
   const { i, setI, refs, onKey } = useTabs(RESCHEDULE_EVENTS.length)
   const ev = RESCHEDULE_EVENTS[i]
   return (
-    <Section id="rescheduling" label="Dynamic rescheduling" className="bg-surface">
+    <Section label="Dynamic rescheduling" className="bg-surface">
       <SectionHeading eyebrow="Dynamic rescheduling" title="Production changes. Your schedule adapts.">
         <p>Record what happened and GRIDPLAN re-plans the remaining work. Completed, running and locked work stays fixed, and every change is explained.</p>
       </SectionHeading>
@@ -399,7 +468,7 @@ function MetricBars({ m }: { m: ScenarioMetric }) {
   const good = delta === 0 ? null : (delta < 0) === (m.better === 'lower')
   return (
     <div className="py-4">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
+      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="text-sm font-medium text-ink">{m.label}</p>
         <p className={`num text-sm font-semibold ${good === null ? 'text-ink-2' : good ? 'text-success' : 'text-error'}`}>
           {Math.abs(pctDelta) < 0.05 ? 'No change' : `${pctDelta > 0 ? '+' : '−'}${Math.abs(pctDelta).toFixed(1)} %`}
@@ -444,7 +513,7 @@ function Scenarios() {
               tabIndex={k === i ? 0 : -1}
               onClick={() => setI(k)}
               onKeyDown={onKey}
-              className={`shrink-0 rounded-[4px] border px-4 py-2.5 text-sm font-medium transition-colors ${
+              className={`min-h-11 shrink-0 rounded-[4px] border px-4 py-2.5 text-sm font-medium transition-colors sm:min-h-0 ${
                 k === i ? 'border-ink bg-[#171717] text-white' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink'
               }`}
             >
@@ -488,7 +557,7 @@ const INDUSTRIES = [
 
 function Industries() {
   return (
-    <Section id="solutions" label="Industry applications" className="bg-surface">
+    <Section label="Industry applications" className="bg-surface">
       <SectionHeading eyebrow="Solutions" title="Built for plants where energy is a production input.">
         <p>GRIDPLAN fits manufacturing environments with flexible start times, significant electrical load and time-of-day pricing.</p>
       </SectionHeading>
@@ -513,11 +582,11 @@ function Resources() {
   const items: { icon: LucideIcon; t: string; d: string; to: string; cta: string }[] = [
     { icon: LayoutGrid, t: 'Planning workspace', d: 'Orders, machines, tariffs, the Gantt schedule, optimization, rescheduling and reports.', to: '/overview', cta: 'Open workspace' },
     { icon: BookOpen, t: 'API documentation', d: 'Interactive OpenAPI reference for every endpoint of the GRIDPLAN backend.', to: API_DOCS_URL, cta: 'Read the docs' },
-    { icon: Sigma, t: 'The optimization model', d: 'Objective, decision variables and the constraints every schedule must satisfy.', to: '/#optimization', cta: 'See the model' },
+    { icon: Sigma, t: 'The optimization model', d: 'Objective, decision variables and the constraints every schedule must satisfy.', to: '/optimization', cta: 'See the model' },
     { icon: ShieldCheck, t: 'Privacy and terms', d: 'How data, the sign-in cookie and optional analytics are handled.', to: '/privacy', cta: 'Privacy policy' },
   ]
   return (
-    <Section id="resources" label="Resources">
+    <Section label="Resources">
       <SectionHeading eyebrow="Resources" title="Everything you need to evaluate GRIDPLAN." />
       <ul className="mt-12 grid gap-px overflow-hidden rounded-[6px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         {items.map(({ icon: Icon, t, d, to, cta }) => {
@@ -551,9 +620,9 @@ function FinalCta() {
   const signedIn = status === 'authenticated'
   return (
     <section id="get-started" aria-labelledby="cta-title" className="bg-grid scroll-mt-20 border-b border-line">
-      <div className="mx-auto max-w-[1200px] px-5 py-24 text-center sm:px-8 sm:py-32" data-reveal>
+      <div className="mx-auto max-w-[1200px] px-5 py-16 text-center sm:px-8 sm:py-24 lg:py-32" data-reveal>
         <div className="flex justify-center"><Eyebrow>Get started</Eyebrow></div>
-        <h2 id="cta-title" className="mx-auto mt-5 max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[3.4rem]">
+        <h2 id="cta-title" className="mx-auto mt-5 max-w-3xl text-[clamp(2rem,7vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-ink sm:text-[3.4rem]">
           Make every production hour count.
         </h2>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">

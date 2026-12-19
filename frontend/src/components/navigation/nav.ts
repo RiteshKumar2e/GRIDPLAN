@@ -33,7 +33,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Optimize',
     items: [
-      { to: '/optimization', label: 'Optimization', icon: Sigma },
+      { to: '/workspace/optimization', label: 'Optimization', icon: Sigma },
       { to: '/rescheduling', label: 'Rescheduling', icon: CalendarSync },
       { to: '/scenarios', label: 'Scenario simulator', icon: FlaskConical },
     ],

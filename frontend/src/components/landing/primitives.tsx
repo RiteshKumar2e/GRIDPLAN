@@ -8,10 +8,10 @@ import { SUPPORT_EMAIL } from '../layout/Footer'
 
 gsap.registerPlugin(ScrollTrigger)
 
-/** Where "Request a demo" goes: e-mail when a contact address is configured, otherwise the demo section. */
+/** Where "Request a demo" goes: e-mail when a contact address is configured, otherwise registration. */
 export const DEMO_HREF = SUPPORT_EMAIL
   ? `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('GRIDPLAN demo request')}`
-  : '/#demo'
+  : '/register'
 
 export function Eyebrow({ children, tone = 'light' }: { children: ReactNode; tone?: 'light' | 'dark' }) {
   return (
@@ -47,7 +47,7 @@ const CTA: Record<CtaVariant, string> = {
   light: 'bg-ivory text-primary-deep border border-ivory hover:bg-white',
 }
 
-/** Call-to-action link. Internal routes use the router; hashes, mailto and http use <a>. The arrow nudges on hover. */
+/** Call-to-action link. Internal routes use the router; mailto and http use <a>. The arrow nudges on hover. */
 export function CtaLink({ to, children, variant = 'dark', icon: Icon = ArrowRight, size = 'md', className = '', onClick }: {
   to: string
   children: ReactNode
@@ -72,13 +72,12 @@ export function CtaLink({ to, children, variant = 'dark', icon: Icon = ArrowRigh
     </>
   )
   const handlers = { onMouseEnter: () => nudge(3), onMouseLeave: () => nudge(0), onFocus: () => nudge(3), onBlur: () => nudge(0), onClick }
-  if (to.startsWith('/') && !to.startsWith('/#')) {
+  if (to.startsWith('/')) {
     return <Link to={to} className={cls} {...handlers}>{inner}</Link>
   }
-  const href = to.startsWith('/#') ? to.slice(1) : to
   const external = /^https?:/.test(to)
   return (
-    <a href={href} className={cls} {...handlers} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+    <a href={to} className={cls} {...handlers} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
       {inner}
     </a>
   )
@@ -131,7 +130,7 @@ export function useInView(ref: RefObject<HTMLElement | null>, play: () => void) 
 export function Section({ id, children, className = '', label }: { id?: string; children: ReactNode; className?: string; label?: string }) {
   return (
     <section id={id} aria-label={label} className={`scroll-mt-20 border-b border-line ${className}`}>
-      <div className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-28">{children}</div>
+      <div className="mx-auto max-w-[1200px] px-5 py-14 sm:px-8 sm:py-20 lg:py-28">{children}</div>
     </section>
   )
 }

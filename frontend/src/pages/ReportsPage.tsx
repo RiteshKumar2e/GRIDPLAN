@@ -72,7 +72,7 @@ export default function ReportsPage() {
       <nav aria-label="Report type" className="no-print -mx-1 mb-5 flex gap-1 overflow-x-auto px-1 pb-1">
         {TYPES.map((t) => (
           <button key={t.key} onClick={() => setParams({ type: t.key })} aria-current={t.key === type ? 'page' : undefined}
-            className={`shrink-0 rounded-sm border px-3 py-1.5 text-sm font-medium transition-colors ${t.key === type ? 'border-primary bg-primary text-ivory' : 'border-line-strong bg-surface text-ink-2 hover:bg-cream hover:text-ink'}`}>
+            className={`min-h-11 shrink-0 rounded-sm border px-3 py-1.5 text-sm font-medium transition-colors sm:min-h-0 ${t.key === type ? 'border-primary bg-primary text-ivory' : 'border-line-strong bg-surface text-ink-2 hover:bg-cream hover:text-ink'}`}>
             {t.label}
           </button>
         ))}

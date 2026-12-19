@@ -87,7 +87,7 @@ export function Overlay({ open, onClose, title, description, children, footer, s
               <h2 className="text-base font-semibold text-ink">{title}</h2>
               {description && <p className="mt-0.5 text-sm text-ink-2">{description}</p>}
             </div>
-            <button data-close onClick={onClose} className="rounded-sm p-1.5 text-ink-3 hover:bg-cream hover:text-ink" aria-label="Close">
+            <button data-close onClick={onClose} className="inline-flex size-11 shrink-0 items-center justify-center rounded-sm text-ink-3 hover:bg-cream hover:text-ink sm:size-9" aria-label="Close">
               <X className="size-4" />
             </button>
           </header>

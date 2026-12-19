@@ -167,7 +167,7 @@ export default function OverviewPage() {
 
           <div className="grid gap-5 xl:grid-cols-5">
             <Panel className="xl:col-span-3" title="Recent optimization runs" id="runs" bodyClass="overflow-x-auto"
-              actions={<Link to="/optimization" className="text-xs font-medium text-primary-2 hover:underline">Run history</Link>}>
+              actions={<Link to="/workspace/optimization" className="text-xs font-medium text-primary-2 hover:underline">Run history</Link>}>
               {data.recent_runs.length === 0 ? (
                 <EmptyState icon={Sigma} title="No optimization runs yet">Results appear here after the first run.</EmptyState>
               ) : (
@@ -177,7 +177,7 @@ export default function OverviewPage() {
                     {data.recent_runs.map((r) => (
                       <tr key={r.id}>
                         <td className="whitespace-nowrap">
-                          <Link to={`/optimization?run=${r.id}`} className="num font-medium text-primary-2 hover:underline">#{r.id}</Link>
+                          <Link to={`/workspace/optimization?run=${r.id}`} className="num font-medium text-primary-2 hover:underline">#{r.id}</Link>
                           <span className="ml-2 text-xs text-ink-2">{r.trigger === 'reschedule' ? 'reschedule · ' : ''}{relativeTime(r.created_at)}</span>
                         </td>
                         <td><SolverBadge status={r.solver_status} short /></td>

@@ -26,7 +26,9 @@ const GRID = '#EFE7DB'
 
 export function ChartFrame({ children, height = 240, label }: { children: ReactNode; height?: number; label: string }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => chartReveal(ref.current), [])
+  useEffect(() => {
+    chartReveal(ref.current)
+  }, [])
   return (
     <div ref={ref} role="img" aria-label={label} style={{ height }} className="w-full min-w-0">
       <ResponsiveContainer width="100%" height="100%">{children as React.ReactElement}</ResponsiveContainer>

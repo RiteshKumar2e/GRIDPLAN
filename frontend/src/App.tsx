@@ -12,6 +12,10 @@ import { ToastProvider } from './store/toast'
 
 // Route-level code splitting keeps the first load small.
 const LandingPage = lazy(() => import('./pages/LandingPage'))
+const PlatformPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.PlatformPage })))
+const HowItWorksPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.HowItWorksPage })))
+const OptimizationOverviewPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.OptimizationOverviewPage })))
+const SolutionsPage = lazy(() => import('./pages/LandingPage').then((m) => ({ default: m.SolutionsPage })))
 const LoginPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.LoginPage })))
 const RegisterPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.RegisterPage })))
 const ForgotPasswordPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })))
@@ -59,6 +63,10 @@ export default function App() {
               <PortfolioPromotion />
               <Routes>
                 <Route index element={bare(<LandingPage />)} />
+                <Route path="platform" element={bare(<PlatformPage />)} />
+                <Route path="how-it-works" element={bare(<HowItWorksPage />)} />
+                <Route path="optimization" element={bare(<OptimizationOverviewPage />)} />
+                <Route path="solutions" element={bare(<SolutionsPage />)} />
                 <Route path="login" element={bare(<LoginPage />)} />
                 <Route path="register" element={bare(<RegisterPage />)} />
                 <Route path="forgot-password" element={bare(<ForgotPasswordPage />)} />
@@ -71,7 +79,7 @@ export default function App() {
                   <Route path="machines" element={page(<MachinesPage />)} />
                   <Route path="tariffs" element={page(<TariffsPage />)} />
                   <Route path="schedule" element={page(<SchedulePage />)} />
-                  <Route path="optimization" element={page(<OptimizationPage />)} />
+                  <Route path="workspace/optimization" element={page(<OptimizationPage />)} />
                   <Route path="rescheduling" element={page(<ReschedulingPage />)} />
                   <Route path="scenarios" element={page(<ScenariosPage />)} />
                   <Route path="reports" element={page(<ReportsPage />)} />

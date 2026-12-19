@@ -24,7 +24,12 @@ export function ConsentBanner() {
       ref={ref}
       role="region"
       aria-label="Privacy preferences"
-      className="no-print fixed inset-x-3 bottom-3 z-[65] mx-auto max-w-3xl rounded-md border border-line bg-surface p-4 shadow-[var(--shadow-overlay)] sm:inset-x-6 sm:bottom-6"
+      className="no-print fixed z-[65] mx-auto max-w-3xl rounded-md border border-line bg-surface p-4 shadow-[var(--shadow-overlay)]"
+      style={{
+        bottom: 'max(0.75rem, calc(1.5rem + env(safe-area-inset-bottom)))',
+        left: 'max(0.75rem, calc(1rem + env(safe-area-inset-left)))',
+        right: 'max(0.75rem, calc(1rem + env(safe-area-inset-right)))',
+      }}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <p className="flex-1 text-sm text-ink-2">

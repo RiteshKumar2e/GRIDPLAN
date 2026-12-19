@@ -1,11 +1,10 @@
 import { gsap } from 'gsap'
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff } from 'lucide-react'
 import { forwardRef, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { reducedMotion } from '../../animations/motion'
-import { Logo } from '../common/Logo'
 import { ConsentBanner } from '../layout/ConsentBanner'
-import { DeveloperCredit } from '../layout/DeveloperCredit'
+import { PublicNav } from '../layout/PublicChrome'
 import { CompareSchedules } from '../landing/ScheduleViz'
 
 /** Password rules shared with the backend: 10–128 characters with at least one letter and one digit. */
@@ -40,14 +39,10 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
     gsap.fromTo(card.current, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power3.out', clearProps: 'transform' })
   }, [])
   return (
-    <div className="grid min-h-dvh bg-ivory lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <div className="flex flex-col px-5 py-6 sm:px-10">
-        <div className="flex items-center justify-between gap-4">
-          <Logo className="h-7 w-auto" to="/" label="GRIDPLAN home" />
-          <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
-            <ArrowLeft className="size-4" aria-hidden />Back to homepage
-          </Link>
-        </div>
+    <div className="min-h-dvh bg-ivory">
+      <PublicNav />
+      <div className="grid min-h-[calc(100dvh-4rem)] bg-ivory lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col px-5 py-6 sm:px-10">
         <main id="content" className="flex flex-1 items-center justify-center py-12">
           <div ref={card} className="w-full max-w-[420px]">
             <h1 className="text-[1.9rem] font-semibold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
@@ -61,7 +56,6 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <Link to="/privacy" className="hover:text-ink hover:underline underline-offset-4">Privacy Policy</Link>
             <Link to="/terms" className="hover:text-ink hover:underline underline-offset-4">Terms of Service</Link>
-            <DeveloperCredit />
           </div>
         </div>
       </div>
@@ -75,6 +69,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
           <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.12em] text-[#D9B4BE]">Illustrative example</p>
         </div>
       </aside>
+      </div>
       <ConsentBanner />
     </div>
   )

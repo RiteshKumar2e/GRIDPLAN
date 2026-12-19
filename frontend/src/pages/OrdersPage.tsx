@@ -119,7 +119,7 @@ export default function OrdersPage() {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search order ID or product" className="field-input pl-9" />
           </label>
-          <div className="grid grid-cols-3 gap-2 lg:flex">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex">
             <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="field-input lg:w-36">
               <option value="">All statuses</option>
               {['pending', 'scheduled', 'in_progress', 'completed', 'cancelled'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}

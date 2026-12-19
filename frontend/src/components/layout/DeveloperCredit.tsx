@@ -46,7 +46,7 @@ export function DeveloperCredit({ tone = 'light' }: { tone?: 'light' | 'dark' })
               aria-label={label}
               title={label}
               {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-              className={`inline-flex size-7 items-center justify-center rounded-full transition-[color,background-color,transform] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 ${iconTone} ${tone === 'dark' ? 'focus-visible:ring-ivory focus-visible:ring-offset-primary-deep' : 'focus-visible:ring-primary focus-visible:ring-offset-ivory'}`}
+              className={`inline-flex size-11 items-center justify-center rounded-full transition-[color,background-color,transform] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 sm:size-8 ${iconTone} ${tone === 'dark' ? 'focus-visible:ring-ivory focus-visible:ring-offset-primary-deep' : 'focus-visible:ring-primary focus-visible:ring-offset-ivory'}`}
             >
               <span aria-hidden="true">
                 {label === 'Email'

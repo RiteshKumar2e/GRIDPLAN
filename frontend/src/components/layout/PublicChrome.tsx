@@ -13,11 +13,11 @@ import { DeveloperCredit } from './DeveloperCredit'
 import { SUPPORT_EMAIL } from './Footer'
 
 export const SITE_NAV = [
-  { label: 'Platform', to: '/#platform' },
-  { label: 'How it Works', to: '/#how-it-works' },
-  { label: 'Optimization', to: '/#optimization' },
-  { label: 'Solutions', to: '/#solutions' },
-  { label: 'Resources', to: '/#resources' },
+  { label: 'Home', to: '/' },
+  { label: 'Platform', to: '/platform' },
+  { label: 'How it Works', to: '/how-it-works' },
+  { label: 'Optimization', to: '/optimization' },
+  { label: 'Solutions', to: '/solutions' },
 ]
 
 export const API_DOCS_URL = `${API_BASE_URL.replace(/\/$/, '')}/docs`
@@ -29,11 +29,18 @@ function AccountActions({ compact = false, onNavigate }: { compact?: boolean; on
   }
   return (
     <>
-      <Link to="/login" onClick={onNavigate}
-        className={`inline-flex h-9 items-center justify-center rounded-[4px] px-3 text-sm font-medium text-ink transition-colors hover:bg-cream ${compact ? 'w-full border border-line-strong' : ''}`}>
+      <NavLink to="/login" end onClick={onNavigate}
+        className={({ isActive }) => `inline-flex min-h-11 items-center justify-center rounded-[4px] px-3 text-sm font-medium transition-colors sm:min-h-9 ${
+          isActive ? 'bg-cream text-primary' : 'text-ink hover:bg-cream'
+        } ${compact ? 'w-full border border-line-strong' : ''}`}>
         Sign in
-      </Link>
-      <CtaLink to="/register" size="sm" icon={null} className={compact ? 'w-full' : ''} onClick={onNavigate}>Join the network</CtaLink>
+      </NavLink>
+      <NavLink to="/register" end onClick={onNavigate}
+        className={({ isActive }) => `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[4px] border border-primary bg-primary px-3.5 text-sm font-medium text-ivory transition-colors hover:bg-primary-2 sm:min-h-9 ${
+          isActive ? 'ring-2 ring-primary-2 ring-offset-2' : ''
+        } ${compact ? 'w-full' : ''}`}>
+        Join the network
+      </NavLink>
     </>
   )
 }
@@ -43,7 +50,7 @@ export function PublicNav() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
-  const { pathname, hash } = useLocation()
+  const { pathname } = useLocation()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -51,7 +58,9 @@ export function PublicNav() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-  useEffect(() => setOpen(false), [pathname, hash])
+  useEffect(() => {
+    setOpen(false)
+  }, [pathname])
   useEffect(() => {
     if (!open) return
     if (panel.current && !reducedMotion()) {
@@ -76,7 +85,15 @@ export function PublicNav() {
         <ul className="mx-auto hidden items-center gap-1 lg:flex">
           {SITE_NAV.map((l) => (
             <li key={l.to}>
-              <Link to={l.to} className="rounded-[4px] px-3 py-2 text-sm text-ink-2 transition-colors hover:bg-cream/70 hover:text-ink">{l.label}</Link>
+              <NavLink
+                to={l.to}
+                end={l.to === '/'}
+                className={({ isActive }) => `rounded-[4px] px-3 py-2 text-sm transition-colors ${
+                  isActive ? 'bg-cream/70 font-medium text-primary' : 'text-ink-2 hover:bg-cream/70 hover:text-ink'
+                }`}
+              >
+                {l.label}
+              </NavLink>
             </li>
           ))}
         </ul>
@@ -86,7 +103,7 @@ export function PublicNav() {
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
-          className="ml-auto inline-flex size-10 items-center justify-center rounded-[4px] text-ink hover:bg-cream lg:hidden"
+          className="ml-auto inline-flex size-11 items-center justify-center rounded-[4px] text-ink hover:bg-cream lg:hidden"
           aria-label={open ? 'Close menu' : 'Open menu'}
           aria-expanded={open}
           aria-controls="public-menu"
@@ -99,7 +116,16 @@ export function PublicNav() {
           <ul className="divide-y divide-line">
             {SITE_NAV.map((l) => (
               <li key={l.to}>
-                <Link to={l.to} onClick={() => setOpen(false)} className="block py-3 text-[15px] text-ink">{l.label}</Link>
+                <NavLink
+                  to={l.to}
+                  end={l.to === '/'}
+                  onClick={() => setOpen(false)}
+                  className={({ isActive }) => `block py-3 text-[15px] ${
+                    isActive ? 'font-medium text-primary' : 'text-ink'
+                  }`}
+                >
+                  {l.label}
+                </NavLink>
               </li>
             ))}
           </ul>
@@ -113,7 +139,7 @@ export function PublicNav() {
 }
 
 function FooterLink({ to, children }: { to: string; children: ReactNode }) {
-  const cls = 'text-sm text-[#E6D5D9] transition-colors hover:text-ivory hover:underline underline-offset-4'
+  const cls = 'inline-flex min-h-11 items-center text-sm text-[#E6D5D9] transition-colors hover:text-ivory hover:underline underline-offset-4 sm:min-h-8'
   if (/^(https?:|mailto:)/.test(to)) {
     const ext = to.startsWith('http')
     return <a href={to} className={cls} {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{children}{ext && <span className="sr-only"> (opens in a new tab)</span>}</a>
@@ -121,22 +147,22 @@ function FooterLink({ to, children }: { to: string; children: ReactNode }) {
   return <Link to={to} className={cls}>{children}</Link>
 }
 
-/** Footer for every public page. Links point only at things that exist. */
+/** Landing-page footer. Links point only at things that exist. */
 export function PublicFooter() {
   const cols: { title: string; links: { label: string; to: string }[] }[] = [
     {
       title: 'Platform',
       links: [
-        { label: 'Overview', to: '/#platform' },
-        { label: 'How It Works', to: '/#how-it-works' },
-        { label: 'Optimization', to: '/#optimization' },
-        { label: 'Dynamic Rescheduling', to: '/#rescheduling' },
+        { label: 'Overview', to: '/' },
+        { label: 'Platform', to: '/platform' },
+        { label: 'How It Works', to: '/how-it-works' },
+        { label: 'Optimization', to: '/optimization' },
       ],
     },
     {
       title: 'Resources',
       links: [
-        { label: 'Solutions', to: '/#solutions' },
+        { label: 'Solutions', to: '/solutions' },
         ...(SUPPORT_EMAIL ? [{ label: 'Contact', to: `mailto:${SUPPORT_EMAIL}` }] : []),
       ],
     },
@@ -157,7 +183,7 @@ export function PublicFooter() {
             Industrial production scheduling and energy optimization, designed to balance operational constraints with changing electricity tariffs.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
           {cols.map((c) => (
             <div key={c.title}>
               <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-[#D9B4BE]">{c.title}</h2>
@@ -172,8 +198,8 @@ export function PublicFooter() {
         <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-5 text-xs text-[#E6D5D9] sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>© 2026 GRIDPLAN. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <NavLink to="/privacy" className="hover:text-ivory hover:underline underline-offset-4">Privacy Policy</NavLink>
-            <NavLink to="/terms" className="hover:text-ivory hover:underline underline-offset-4">Terms of Service</NavLink>
+            <NavLink to="/privacy" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 sm:min-h-8">Privacy Policy</NavLink>
+            <NavLink to="/terms" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 sm:min-h-8">Terms of Service</NavLink>
             <DeveloperCredit tone="dark" />
           </div>
         </div>
@@ -183,9 +209,14 @@ export function PublicFooter() {
 }
 
 /** Public page frame: nav, content, footer, consent banner, page-view tracking. */
-export function PublicLayout({ children, footer = true }: { children: ReactNode; footer?: boolean }) {
+export function PublicLayout({ children, footer = false }: { children: ReactNode; footer?: boolean }) {
   const { pathname } = useLocation()
-  useEffect(() => trackPageView(pathname), [pathname])
+  useEffect(() => {
+    trackPageView(pathname)
+  }, [pathname])
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [pathname])
   return (
     <div className="flex min-h-dvh flex-col bg-ivory">
       <PublicNav />

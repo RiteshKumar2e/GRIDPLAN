@@ -28,7 +28,7 @@ export function NavList({ collapsed = false, onNavigate }: { collapsed?: boolean
                   onClick={onNavigate}
                   title={collapsed ? label : undefined}
                   className={({ isActive }) =>
-                    `group relative flex h-9 items-center gap-3 rounded-sm px-3 text-sm transition-colors ${
+                    `group relative flex h-11 items-center gap-3 rounded-sm px-3 text-sm transition-colors lg:h-9 ${
                       isActive ? 'bg-ivory/12 font-medium text-ivory' : 'text-ivory/75 hover:bg-ivory/7 hover:text-ivory'
                     }`
                   }
