@@ -198,8 +198,8 @@ function AdminLayout({ identity, children }: { identity: AdminIdentity; children
     setLoggingOut(true)
     try {
       await api.admin.auth.logout()
+      navigate('/', { replace: true })
       await refresh()
-      navigate('/admin/login', { replace: true })
     } catch (reason) {
       setLogoutError(errorMessage(reason))
     } finally { setLoggingOut(false) }

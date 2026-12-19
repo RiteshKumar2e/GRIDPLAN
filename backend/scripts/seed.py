@@ -1,7 +1,9 @@
-"""Insert the GRIDPLAN demonstration dataset into the configured Turso database.
+"""Load a sample plant into ONE existing account's workspace (development / evaluation only).
 
-    python -m scripts.seed           # refuses if data already exists
-    python -m scripts.seed --reset   # deletes ALL GRIDPLAN data, then seeds
+    python -m scripts.seed --email someone@example.com            # refuses if that workspace has orders
+    python -m scripts.seed --email someone@example.com --replace  # overwrite that account's planning data
+
+Nothing is ever seeded automatically: new accounts start with an empty workspace.
 
 The data describes a fictional automotive-components plant and is labelled as
 demonstration data everywhere in the UI.  The planning horizon starts
@@ -20,7 +22,6 @@ from sqlalchemy.orm import Session
 from app.core.config import ConfigurationError, get_settings
 from app.database.session import build_engine
 from app.models import (
-    ActivityLog,
     Machine,
     MaintenanceWindow,
     OptimizationRun,
@@ -32,8 +33,10 @@ from app.models import (
     SiteSettings,
     TariffProfile,
     TariffRate,
+    User,
 )
-from scripts.init_db import init_schema
+from app.core.security import normalise_email
+from app.database.tenancy import set_owner
 
 DEMO_NOTE = "Demonstration data"
 
@@ -125,9 +128,29 @@ def demo_dataset(today: date):
     return settings, machines, tariffs, orders, deps
 
 
+def load_dataset(db: Session, owner_id: int, start: date) -> dict:
+    """Insert the sample plant into ONE account's workspace (replacing that account's data)."""
+    set_owner(db, owner_id)
+    for model in (ScheduleAssignment, Schedule, OptimizationRun, Scenario, OrderDependency,
+                  Order, MaintenanceWindow, Machine, TariffRate, TariffProfile, SiteSettings):
+        db.execute(delete(model).where(model.owner_id == owner_id))
+    db.flush()
+    settings, machines, tariffs, orders, deps = demo_dataset(start)
+    db.add(settings)
+    db.add_all(machines)
+    db.add_all(tariffs)
+    db.add_all(orders.values())
+    db.flush()
+    for code, pred in deps:
+        db.add(OrderDependency(order_id=orders[code].id, predecessor_id=orders[pred].id))
+    db.commit()
+    return {"settings": settings, "machines": machines, "tariffs": tariffs, "orders": orders, "deps": deps}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--reset", action="store_true", help="delete all existing GRIDPLAN data first")
+    parser.add_argument("--email", required=True, help="the existing account whose workspace receives the sample plant")
+    parser.add_argument("--replace", action="store_true", help="replace that account's existing planning data")
     args = parser.parse_args()
     try:
         cfg = get_settings()
@@ -135,36 +158,20 @@ def main() -> int:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2
     engine = build_engine(cfg.turso_database_url, cfg.turso_auth_token)
-    init_schema(engine)
     with Session(engine, expire_on_commit=False) as db:
+        user = db.scalar(select(User).where(User.email == normalise_email(args.email)))
+        if user is None:
+            print("No account with that email exists. Register it first.", file=sys.stderr)
+            return 1
+        set_owner(db, user.id)
         existing = db.scalar(select(func.count()).select_from(Order)) or 0
-        if existing and not args.reset:
-            print(f"The database already holds {existing} orders. Re-run with --reset to replace ALL data.",
+        if existing and not args.replace:
+            print(f"That workspace already holds {existing} orders. Re-run with --replace to overwrite it.",
                   file=sys.stderr)
             return 1
-        if args.reset:
-            for model in (ScheduleAssignment, Schedule, OptimizationRun, Scenario, ActivityLog, OrderDependency,
-                          Order, MaintenanceWindow, Machine, TariffRate, TariffProfile, SiteSettings):
-                db.execute(delete(model))
-            db.commit()
-
-        settings, machines, tariffs, orders, deps = demo_dataset(date.today() + timedelta(days=1))
-        db.add(settings)
-        db.add_all(machines)
-        db.add_all(tariffs)
-        db.add_all(orders.values())
-        db.flush()
-        for code, pred in deps:
-            db.add(OrderDependency(order_id=orders[code].id, predecessor_id=orders[pred].id))
-        db.add(ActivityLog(category="system", action="seed",
-                           message=f"Demonstration dataset loaded: {len(machines)} machines, {len(orders)} orders, "
-                                   f"{len(tariffs)} tariff profiles"))
-        db.commit()
-    print(f"Seeded demonstration data into {cfg.turso_database_url}:")
-    print(f"  horizon   {settings.horizon_start:%Y-%m-%d %H:%M} + {settings.horizon_days} days, "
-          f"{settings.slot_minutes}-minute slots, site limit {settings.max_power_kw:g} kW")
-    print(f"  machines  {len(machines)}   orders {len(orders)}   tariff profiles {len(tariffs)}   "
-          f"dependencies {len(deps)}")
+        data = load_dataset(db, user.id, date.today() + timedelta(days=1))
+    print(f"Loaded the sample plant into account #{user.id}: {len(data['machines'])} machines, "
+          f"{len(data['orders'])} orders, {len(data['tariffs'])} tariff profiles.")
     return 0
 
 

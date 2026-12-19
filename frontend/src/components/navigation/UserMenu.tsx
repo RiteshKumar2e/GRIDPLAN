@@ -14,13 +14,13 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
   const initials = user.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('')
   const signOut = async () => {
     setBusy(true)
+    // Leave the protected workspace first, so the route guard never bounces through /login.
+    navigate('/', { replace: true })
     try {
       await logout()
       toast.success('Signed out')
     } catch {
       toast.error('Sign-out could not reach the server', 'You have been signed out in this browser.')
-    } finally {
-      navigate('/login', { replace: true })
     }
   }
   return (

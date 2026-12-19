@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     password_reset_minutes: int = 30
     admin_email: str = "riteshgridplan@gmail.com"
     admin_password_hash: str = ""
+    admin_name: str = "Ritesh"
     # Outgoing e-mail for password resets (SMTP). Without SMTP_HOST, reset links are only
     # written to the server log in development; other environments refuse to issue them.
     smtp_host: str = ""

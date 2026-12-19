@@ -6,7 +6,7 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { CsvImportDialog } from '../components/orders/CsvImportDialog'
 import { OrderForm } from '../components/orders/OrderForm'
 import { useAsync } from '../hooks/useAsync'
-import { usePageMeta } from '../hooks/useUi'
+import { useOpenFromQuery, usePageMeta } from '../hooks/useUi'
 import { api } from '../services/api'
 import { usePlant } from '../store/plant'
 import { useToast } from '../store/toast'
@@ -31,6 +31,7 @@ export default function OrdersPage() {
   const [deleting, setDeleting] = useState<Order | null>(null)
   const [busyDelete, setBusyDelete] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
+  useOpenFromQuery(() => setEditing(null), !!machines.data?.length)
 
   const all = useMemo(() => orders.data ?? [], [orders.data])
   const types = useMemo(() => [...new Set(all.map((o) => o.machine_type))].sort(), [all])

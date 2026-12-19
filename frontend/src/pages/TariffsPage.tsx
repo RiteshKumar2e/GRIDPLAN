@@ -7,7 +7,7 @@ import { TariffEditor } from '../components/energy/TariffEditor'
 import { TariffTimeline } from '../components/energy/charts'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useAsync } from '../hooks/useAsync'
-import { usePageMeta } from '../hooks/useUi'
+import { useOpenFromQuery, usePageMeta } from '../hooks/useUi'
 import { api } from '../services/api'
 import { ApiError } from '../services/http'
 import { usePlant } from '../store/plant'
@@ -35,6 +35,7 @@ export default function TariffsPage() {
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  useOpenFromQuery(() => setSelectedId('new'), !!tariffs.data)
 
   const list = useMemo(() => tariffs.data ?? [], [tariffs.data])
   const selected = typeof selectedId === 'number' ? list.find((t) => t.id === selectedId) ?? null : null

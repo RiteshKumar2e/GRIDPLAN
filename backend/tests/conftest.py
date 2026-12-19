@@ -45,28 +45,31 @@ def test_engine():
     return get_engine()
 
 
+TEST_EMAIL = "test-user@gridplan.example"
+TEST_PASSWORD = "Gridplan-Test-Password-2026"
+
+
 @pytest.fixture()
 def seeded(test_engine):
-    """Fresh schema + demonstration dataset for each test that needs it."""
+    """Fresh schema, one test account, and the sample plant loaded into that account's workspace."""
     from sqlalchemy.orm import Session
 
-    from app.models import OrderDependency
+    from app.core.security import hash_password
+    from app.database.base import now_local
+    from app.models import User
     from scripts.init_db import init_schema
-    from scripts.seed import demo_dataset
+    from scripts.seed import load_dataset
 
     init_schema(test_engine, drop=True)
-    with Session(test_engine) as db:
-        settings, machines, tariffs, orders, deps = demo_dataset(date.today() + timedelta(days=1))
-        db.add(settings)
-        db.add_all(machines)
-        db.add_all(tariffs)
-        db.add_all(orders.values())
-        db.flush()
-        for code, pred in deps:
-            db.add(OrderDependency(order_id=orders[code].id, predecessor_id=orders[pred].id))
+    with Session(test_engine, expire_on_commit=False) as db:
+        user = User(email=TEST_EMAIL, full_name="GRIDPLAN Test User", company="GRIDPLAN Test Company",
+                    role="planner", password_hash=hash_password(TEST_PASSWORD), is_active=True,
+                    terms_accepted_at=now_local())
+        db.add(user)
         db.commit()
-        horizon = settings.horizon_start
-    return {"horizon_start": horizon}
+        data = load_dataset(db, user.id, date.today() + timedelta(days=1))
+        horizon = data["settings"].horizon_start
+    return {"horizon_start": horizon, "user_id": user.id}
 
 
 @pytest.fixture()
@@ -76,13 +79,6 @@ def client(seeded):
     from app.main import create_app
 
     with TestClient(create_app()) as c:
-        response = c.post("/api/auth/register", json={
-            "full_name": "GRIDPLAN Test User",
-            "email": "test-user@gridplan.example",
-            "company": "GRIDPLAN Test Company",
-            "role": "planner",
-            "password": "Gridplan-Test-Password-2026",
-            "accept_terms": True,
-        })
-        assert response.status_code == 201, response.text
+        response = c.post("/api/auth/login", json={"email": TEST_EMAIL, "password": TEST_PASSWORD})
+        assert response.status_code == 200, response.text
         yield c

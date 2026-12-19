@@ -7,11 +7,9 @@ import { useLocalStorage } from '../../hooks/useUi'
 import { trackPageView } from '../../services/analytics'
 import { usePlant } from '../../store/plant'
 import { Logo } from '../common/Logo'
-import { HealthIndicator } from '../navigation/HealthIndicator'
 import { NavList, Sidebar } from '../navigation/Sidebar'
 import { UserMenu } from '../navigation/UserMenu'
 import { ConsentBanner } from './ConsentBanner'
-import { Footer } from './Footer'
 
 export function AppShell() {
   const [collapsed, setCollapsed] = useLocalStorage('gridplan.sidebar.collapsed', false)
@@ -70,7 +68,7 @@ export function AppShell() {
             <div className="flex-1 overflow-y-auto px-2.5 py-3">
               <NavList onNavigate={() => setMenuOpen(false)} />
             </div>
-            <div className="border-t border-ivory/10 p-2.5"><UserMenu /><HealthIndicator /></div>
+            <div className="border-t border-ivory/10 p-2.5"><UserMenu /></div>
           </div>
         </div>
       )}
@@ -85,7 +83,6 @@ export function AppShell() {
         <main id="main" ref={main} className="print-full mx-auto w-full max-w-[1480px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
-        <Footer />
       </div>
       <ConsentBanner />
     </div>

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { FormError, SelectField, TextField } from '../components/common/Field'
-import { Button, Callout, ErrorState, LoadingBlock, Meta, Panel } from '../components/common/ui'
+import { Button, ErrorState, LoadingBlock, Panel } from '../components/common/ui'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useAsync } from '../hooks/useAsync'
 import { usePageMeta } from '../hooks/useUi'
@@ -12,7 +12,7 @@ import { api } from '../services/api'
 import { ApiError, errorMessage } from '../services/http'
 import { usePlant } from '../store/plant'
 import { useToast } from '../store/toast'
-import { dateTime, inputToIso, isoToInput } from '../utils/format'
+import { inputToIso, isoToInput } from '../utils/format'
 
 const schema = z.object({
   plant_name: z.string().trim().min(2, 'At least 2 characters').max(120),
@@ -29,7 +29,6 @@ export default function SettingsPage() {
   usePageMeta('Settings', 'Plant planning horizon, time-slot size, site power limit, currency and solver time limit.')
   const toast = useToast()
   const { refresh } = usePlant()
-  const health = useAsync(() => api.health(), [])
   const current = useAsync(() => api.settings.get(), [])
   const [serverErr, setServerErr] = useState<{ message: string; lines?: string[] } | null>(null)
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting, isDirty } } = useForm<Values>({ resolver: zodResolver(schema) })
@@ -66,7 +65,7 @@ export default function SettingsPage() {
   return (
     <div>
       <PageHeader eyebrow="Configure" title="Settings" description="Planning parameters shared by the optimizer, rescheduler and simulator." />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
+      <div className="max-w-4xl">
         <Panel title="Planning parameters">
           {current.error ? <ErrorState error={current.error} onRetry={current.reload} />
             : !current.data ? <LoadingBlock rows={6} />
@@ -93,27 +92,6 @@ export default function SettingsPage() {
             )}
         </Panel>
 
-        <div className="space-y-5">
-          <Panel title="System status">
-            {health.data ? (
-              <dl>
-                <Meta label="API">{health.data.status === 'ok' ? 'Healthy' : 'Degraded'}</Meta>
-                <Meta label="Database">{health.data.database.status === 'ok' ? `Turso · ${health.data.database.latency_ms ?? '—'} ms` : 'Unreachable'}</Meta>
-                <Meta label="Schema">{health.data.database.schema ?? '—'}</Meta>
-                <Meta label="Environment">{health.data.environment}</Meta>
-                <Meta label="Checked">{dateTime(health.data.time)}</Meta>
-              </dl>
-            ) : health.error ? <ErrorState error={health.error} onRetry={health.reload} title="API unreachable" /> : <LoadingBlock rows={3} />}
-          </Panel>
-          {current.data?.is_demo_data && (
-            <Callout tone="warning" title="Demo data loaded">
-              The plant was filled by the seed command. Replace the machines, orders and tariffs with your own, or reset the database with <code>python -m scripts.init_db --drop</code>.
-            </Callout>
-          )}
-          <Callout tone="info" title="Where are the credentials?">
-            Database credentials live only in the backend environment (<code>backend/.env</code>). The browser never sees them.
-          </Callout>
-        </div>
       </div>
     </div>
   )

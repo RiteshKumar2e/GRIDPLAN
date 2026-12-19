@@ -7,9 +7,11 @@ import { Badge, Button, EmptyState, ErrorState, Kpi, LoadingBlock, Panel, Priori
 import { ProductionChart, TariffTimeline, UtilizationChart, PERIOD_COLOR } from '../components/energy/charts'
 import { PageHeader } from '../components/layout/PageHeader'
 import { SetupNotice } from '../components/common/SetupNotice'
+import { GettingStarted } from '../components/common/GettingStarted'
 import { useAsync } from '../hooks/useAsync'
 import { useNow, usePageMeta } from '../hooks/useUi'
 import { api } from '../services/api'
+import { useAuth } from '../store/auth'
 import { usePlant } from '../store/plant'
 import { useToast } from '../store/toast'
 import { PERIOD_LABEL, dateLong, dateTime, num, pct, relativeTime, timeOnly } from '../utils/format'
@@ -20,6 +22,7 @@ export default function OverviewPage() {
   const { fmtMoney, currency, settings, error: plantError } = usePlant()
   const toast = useToast()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [running, setRunning] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useNow(60_000)
@@ -51,6 +54,16 @@ export default function OverviewPage() {
   const a = data?.active_schedule
   const t = data?.tariff
   const conflicts = a?.conflicts.filter((c) => c.severity === 'error').length ?? 0
+  const setup = {
+    machines: (data?.machines.total ?? 0) > 0,
+    tariff: !!t,
+    orders: (data?.orders.total ?? 0) > 0,
+    optimize: (data?.recent_runs.length ?? 0) > 0,
+  }
+  const setupComplete = setup.machines && setup.tariff && setup.orders && setup.optimize
+  // A brand-new workspace: show only the checklist, not a wall of empty panels.
+  const fresh = !!data && !setup.machines && !setup.orders && !setup.tariff
+  const canRun = setup.machines && setup.orders
 
   return (
     <div ref={root}>
@@ -60,8 +73,8 @@ export default function OverviewPage() {
         description={data?.horizon ? <>Planning horizon {dateTime(data.horizon.start)} – {dateTime(data.horizon.end)}</> : 'Production, machines and electricity at a glance.'}
         actions={
           <>
-            <Button variant="quiet" icon={ChartGantt} onClick={() => navigate('/schedule')}>Open schedule</Button>
-            <Button variant="primary" icon={Sigma} loading={running} onClick={runOptimization}>Run optimization</Button>
+            {!fresh && <Button variant="quiet" icon={ChartGantt} onClick={() => navigate('/schedule')}>Open schedule</Button>}
+            {!fresh && <Button variant="primary" icon={Sigma} loading={running} onClick={runOptimization} disabled={!canRun}>Run optimization</Button>}
           </>
         }
       />
@@ -69,7 +82,9 @@ export default function OverviewPage() {
       {error ? <ErrorState error={error} onRetry={reload} /> : null}
       {loading && !data ? <div className="panel p-6"><LoadingBlock rows={8} /></div> : null}
 
-      {data && (
+      {data && !setupComplete && <div className={fresh ? '' : 'mb-5'}><GettingStarted role={user?.role} done={setup} /></div>}
+
+      {data && !fresh && (
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
             <Kpi label="Orders" icon={ClipboardList} value={data.orders.total} display={(v) => num(v)}
@@ -93,7 +108,7 @@ export default function OverviewPage() {
               hint={a ? (conflicts ? 'Active schedule violates constraints' : 'Active schedule is valid') : '—'} />
           </div>
 
-          {!a && (
+          {!a && canRun && (
             <Panel>
               <EmptyState icon={Sigma} title="No active production schedule"
                 action={<Button variant="primary" icon={Sigma} loading={running} onClick={runOptimization}>Run optimization</Button>}>

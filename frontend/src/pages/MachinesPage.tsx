@@ -7,7 +7,7 @@ import { Badge, Button, EmptyState, ErrorState, IconButton, LoadingBlock, Panel 
 import { UtilizationChart } from '../components/energy/charts'
 import { PageHeader } from '../components/layout/PageHeader'
 import { useAsync } from '../hooks/useAsync'
-import { usePageMeta } from '../hooks/useUi'
+import { useOpenFromQuery, usePageMeta } from '../hooks/useUi'
 import { api } from '../services/api'
 import { usePlant } from '../store/plant'
 import { useToast } from '../store/toast'
@@ -24,6 +24,7 @@ export default function MachinesPage() {
   const [maint, setMaint] = useState<Machine | null>(null)
   const [deleting, setDeleting] = useState<Machine | null>(null)
   const [busy, setBusy] = useState(false)
+  useOpenFromQuery(() => setEditing(null))
 
   const list = useMemo(() => machines.data ?? [], [machines.data])
   const types = useMemo(() => [...new Set(list.map((m) => m.machine_type))].sort(), [list])

@@ -272,3 +272,43 @@ def test_reports_and_dashboard(client):
     assert ov["orders"]["total"] == 14 and ov["active_schedule"]["conflicts"] == []
     assert ov["tariff"]["current_price"] > 0
     assert client.get("/api/reports/unknown").status_code == 422
+
+
+@requires_db
+def test_accounts_are_isolated(client, seeded):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    own_orders = client.get("/api/orders").json()
+    assert own_orders, "the test account owns the sample plant"
+    order_id = own_orders[0]["id"]
+    machine_id = client.get("/api/machines").json()[0]["id"]
+
+    with TestClient(create_app()) as other:
+        r = other.post("/api/auth/register", json={
+            "full_name": "Second Planner", "email": "second@gridplan.example", "company": "Other Works",
+            "role": "operations_manager", "password": "Second-Account-Pass-2026", "accept_terms": True,
+        })
+        assert r.status_code == 201, r.text
+        # A new account starts with an empty workspace and its own default settings.
+        assert other.get("/api/orders").json() == []
+        assert other.get("/api/machines").json() == []
+        settings = other.get("/api/settings").json()
+        assert settings["plant_name"] == "Other Works" and settings["is_demo_data"] is False
+        # Another account's records are invisible by id, for reads and writes.
+        assert other.get(f"/api/orders/{order_id}").status_code == 404
+        assert other.delete(f"/api/orders/{order_id}").status_code == 404
+        assert other.get(f"/api/machines/{machine_id}").status_code == 404
+        # The same order code can be used independently in another workspace.
+        code = own_orders[0]["code"]
+        created = other.post("/api/machines", json={
+            "code": "M-1", "name": "Press", "machine_type": own_orders[0]["machine_type"],
+            "capacity_per_hour": 10, "base_power_kw": 5,
+        })
+        assert created.status_code == 201, created.text
+        assert len(other.get("/api/machines").json()) == 1
+
+    # The first account is unaffected.
+    assert any(o["code"] == code for o in client.get("/api/orders").json())
+    assert len(client.get("/api/machines").json()) == 5

@@ -22,7 +22,7 @@ def bootstrap_admin(db: Session, settings: Settings) -> bool:
     if user is None:
         user = User(
             email=settings.admin_email,
-            full_name="GRIDPLAN Administrator",
+            full_name=settings.admin_name,
             company="GRIDPLAN",
             role="other",
             password_hash=password_hash,
@@ -35,6 +35,9 @@ def bootstrap_admin(db: Session, settings: Settings) -> bool:
         changed = True
     else:
         changed = not user.is_admin or not user.is_active or user.password_hash != password_hash
+        if user.full_name in {"GRIDPLAN Administrator", ""} and settings.admin_name:
+            user.full_name = settings.admin_name
+            changed = True
         user.is_admin = True
         user.is_active = True
         user.password_hash = password_hash

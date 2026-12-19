@@ -6,7 +6,6 @@ import { UserMenu } from './UserMenu'
 import { reducedMotion } from '../../animations/motion'
 import { Logo } from '../common/Logo'
 import { NAV } from './nav'
-import { HealthIndicator } from './HealthIndicator'
 
 export const SIDEBAR_WIDE = 248
 export const SIDEBAR_NARROW = 68
@@ -78,7 +77,6 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </div>
       <div className="flex flex-col gap-1 border-t border-ivory/10 p-2.5">
         <UserMenu collapsed={collapsed} />
-        <HealthIndicator collapsed={collapsed} />
         <button
           onClick={onToggle}
           className="flex h-9 items-center gap-3 rounded-sm px-3 text-sm text-ivory/70 transition-colors hover:bg-ivory/7 hover:text-ivory"
