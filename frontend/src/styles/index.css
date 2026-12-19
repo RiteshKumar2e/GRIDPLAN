@@ -138,6 +138,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  .field-input {
+    min-height: 44px;
+  }
+}
+
 /* Gantt drag ghost & scroll */
 .gantt-scroll {
   scrollbar-width: thin;

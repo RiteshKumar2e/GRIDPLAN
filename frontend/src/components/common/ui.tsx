@@ -26,8 +26,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const sz = size === 'sm'
-    ? 'h-8 min-h-11 px-2.5 text-xs gap-1.5 sm:min-h-0'
-    : 'h-9 min-h-11 px-3.5 text-sm gap-2 sm:min-h-0'
+    ? 'h-8 min-h-11 px-2.5 text-xs gap-1.5 md:min-h-0'
+    : 'h-9 min-h-11 px-3.5 text-sm gap-2 md:min-h-0'
   return (
     <button
       ref={ref}
@@ -50,7 +50,7 @@ export function IconButton({ icon: Icon, label, className = '', ...rest }: Butto
     <button
       aria-label={label}
       title={label}
-      className={`inline-flex size-11 items-center justify-center rounded-sm text-ink-2 transition-colors hover:bg-cream hover:text-ink disabled:opacity-40 sm:size-8 ${className}`}
+      className={`inline-flex size-11 items-center justify-center rounded-sm text-ink-2 transition-colors hover:bg-cream hover:text-ink disabled:opacity-40 md:size-8 ${className}`}
       {...rest}
     >
       <Icon className="size-4" aria-hidden />
@@ -153,7 +153,7 @@ export function Kpi({ label, value, display, hint, icon: Icon, tone = 'default',
         <span className="eyebrow truncate">{label}</span>
         {Icon && <Icon className="size-4 shrink-0 text-primary-2/70" aria-hidden />}
       </div>
-      <span ref={ref} className={`num text-2xl font-semibold tracking-tight ${ink}`}>
+      <span ref={ref} className={`num text-xl font-semibold leading-tight tracking-tight sm:text-2xl ${ink}`}>
         {value === null || value === undefined ? '—' : display(value)}
       </span>
       {hint && <div className="text-xs text-ink-2">{hint}</div>}
@@ -236,7 +236,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-11 rounded-xs font-medium transition-colors sm:min-h-0 ${size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'} ${
+          className={`min-h-11 rounded-xs font-medium transition-colors md:min-h-0 ${size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'} ${
             value === o.value ? 'bg-primary text-ivory' : 'text-ink-2 hover:bg-cream hover:text-ink'
           }`}
         >

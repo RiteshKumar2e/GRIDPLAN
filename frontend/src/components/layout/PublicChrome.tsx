@@ -30,13 +30,13 @@ function AccountActions({ compact = false, onNavigate }: { compact?: boolean; on
   return (
     <>
       <NavLink to="/login" end onClick={onNavigate}
-        className={({ isActive }) => `inline-flex min-h-11 items-center justify-center rounded-[4px] px-3 text-sm font-medium transition-colors sm:min-h-9 ${
+        className={({ isActive }) => `inline-flex min-h-11 items-center justify-center rounded-[4px] px-3 text-sm font-medium transition-colors lg:min-h-9 ${
           isActive ? 'bg-cream text-primary' : 'text-ink hover:bg-cream'
         } ${compact ? 'w-full border border-line-strong' : ''}`}>
         Sign in
       </NavLink>
       <NavLink to="/register" end onClick={onNavigate}
-        className={({ isActive }) => `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[4px] border border-primary bg-primary px-3.5 text-sm font-medium text-ivory transition-colors hover:bg-primary-2 sm:min-h-9 ${
+        className={({ isActive }) => `inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[4px] border border-primary bg-primary px-3.5 text-sm font-medium text-ivory transition-colors hover:bg-primary-2 lg:min-h-9 ${
           isActive ? 'ring-2 ring-primary-2 ring-offset-2' : ''
         } ${compact ? 'w-full' : ''}`}>
         Join the network
@@ -60,6 +60,9 @@ export function PublicNav() {
   }, [])
   useEffect(() => {
     setOpen(false)
+  }, [pathname])
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
   }, [pathname])
   useEffect(() => {
     if (!open) return
@@ -139,7 +142,7 @@ export function PublicNav() {
 }
 
 function FooterLink({ to, children }: { to: string; children: ReactNode }) {
-  const cls = 'inline-flex min-h-11 items-center text-sm text-[#E6D5D9] transition-colors hover:text-ivory hover:underline underline-offset-4 sm:min-h-8'
+  const cls = 'inline-flex min-h-11 items-center text-sm text-[#E6D5D9] transition-colors hover:text-ivory hover:underline underline-offset-4 md:min-h-8'
   if (/^(https?:|mailto:)/.test(to)) {
     const ext = to.startsWith('http')
     return <a href={to} className={cls} {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{children}{ext && <span className="sr-only"> (opens in a new tab)</span>}</a>
@@ -183,7 +186,7 @@ export function PublicFooter() {
             Industrial production scheduling and energy optimization, designed to balance operational constraints with changing electricity tariffs.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
           {cols.map((c) => (
             <div key={c.title}>
               <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-[#D9B4BE]">{c.title}</h2>
@@ -198,8 +201,8 @@ export function PublicFooter() {
         <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-5 text-xs text-[#E6D5D9] sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>© 2026 GRIDPLAN. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <NavLink to="/privacy" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 sm:min-h-8">Privacy Policy</NavLink>
-            <NavLink to="/terms" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 sm:min-h-8">Terms of Service</NavLink>
+            <NavLink to="/privacy" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 md:min-h-8">Privacy Policy</NavLink>
+            <NavLink to="/terms" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 md:min-h-8">Terms of Service</NavLink>
             <DeveloperCredit tone="dark" />
           </div>
         </div>
@@ -213,9 +216,6 @@ export function PublicLayout({ children, footer = false }: { children: ReactNode
   const { pathname } = useLocation()
   useEffect(() => {
     trackPageView(pathname)
-  }, [pathname])
-  useEffect(() => {
-    window.scrollTo({ top: 0 })
   }, [pathname])
   return (
     <div className="flex min-h-dvh flex-col bg-ivory">

@@ -513,7 +513,7 @@ function Scenarios() {
               tabIndex={k === i ? 0 : -1}
               onClick={() => setI(k)}
               onKeyDown={onKey}
-              className={`min-h-11 shrink-0 rounded-[4px] border px-4 py-2.5 text-sm font-medium transition-colors sm:min-h-0 ${
+              className={`min-h-11 shrink-0 rounded-[4px] border px-4 py-2.5 text-sm font-medium transition-colors md:min-h-0 ${
                 k === i ? 'border-ink bg-[#171717] text-white' : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink'
               }`}
             >
