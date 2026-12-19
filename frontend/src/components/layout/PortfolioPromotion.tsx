@@ -3,11 +3,9 @@ import { ArrowUpRight, Layers, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { reducedMotion } from '../../animations/motion'
-import { useAuth } from '../../store/auth'
 
-const SHOW_AFTER_MS = 60_000
-const IDLE_BEFORE_SHOW_MS = 8_000
-const SESSION_KEY = 'gridplan.portfolio-promotion.v1'
+const SHOW_AFTER_MS = 30_000
+const SESSION_KEY = 'gridplan.portfolio-promotion.v2'
 const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'])
 
 function hasActiveForm(): boolean {
@@ -34,24 +32,23 @@ function markShownThisSession(): void {
 /** A delayed, non-modal portfolio invitation; it never takes focus or interrupts auth forms. */
 export function PortfolioPromotion() {
   const { pathname } = useLocation()
-  const { status } = useAuth()
   const [open, setOpen] = useState(false)
   const [footerOffset, setFooterOffset] = useState(24)
   const eligible = useRef(false)
   const panel = useRef<HTMLElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const arrow = useRef<SVGSVGElement>(null)
+  const edge = useRef<HTMLDivElement>(null)
   const elapsed = useRef(0)
   const lastTick = useRef(0)
-  const lastActivity = useRef(0)
   const shown = useRef(false)
   const animation = useRef<gsap.core.Timeline | null>(null)
   const closing = useRef(false)
 
   useLayoutEffect(() => {
-    eligible.current = status === 'anonymous' && !AUTH_PATHS.has(pathname) && !pathname.startsWith('/admin')
-    lastActivity.current = performance.now()
-  }, [pathname, status])
+    // Everywhere except the sign-in / registration screens, so it never interrupts a login.
+    eligible.current = !AUTH_PATHS.has(pathname)
+  }, [pathname])
 
   useEffect(() => {
     if (wasShownThisSession()) {
@@ -61,22 +58,13 @@ export function PortfolioPromotion() {
 
     const now = () => performance.now()
     lastTick.current = now()
-    lastActivity.current = now()
     let timer: number | undefined
-    const markActivity = () => {
-      lastActivity.current = now()
-    }
+    // Time spent in a hidden tab does not count towards the 30 seconds.
     const onVisibilityChange = () => {
-      lastActivity.current = now()
       lastTick.current = now()
     }
     const stopTracking = () => {
       if (timer !== undefined) window.clearInterval(timer)
-      window.removeEventListener('pointerdown', markActivity)
-      window.removeEventListener('pointermove', markActivity)
-      window.removeEventListener('keydown', markActivity)
-      window.removeEventListener('scroll', markActivity)
-      window.removeEventListener('touchstart', markActivity)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
 
@@ -93,7 +81,6 @@ export function PortfolioPromotion() {
         visible &&
         eligible.current &&
         elapsed.current >= SHOW_AFTER_MS &&
-        current - lastActivity.current >= IDLE_BEFORE_SHOW_MS &&
         !hasActiveForm() &&
         !dialogOpen &&
         !privacyNoticeOpen
@@ -105,11 +92,6 @@ export function PortfolioPromotion() {
       }
     }
 
-    window.addEventListener('pointerdown', markActivity, { passive: true })
-    window.addEventListener('pointermove', markActivity, { passive: true })
-    window.addEventListener('keydown', markActivity)
-    window.addEventListener('scroll', markActivity, { passive: true })
-    window.addEventListener('touchstart', markActivity, { passive: true })
     document.addEventListener('visibilitychange', onVisibilityChange)
     timer = window.setInterval(tick, 1000)
     return stopTracking
@@ -147,24 +129,25 @@ export function PortfolioPromotion() {
   useEffect(() => {
     if (!open || !panel.current || reducedMotion()) return
     const ctx = gsap.context(() => {
+      // 1. a burgundy strip grows on the right edge of the screen,
+      // 2. the card slides out from behind it with a slight 3D swing,
+      // 3. its contents settle in, 4. the strip retracts and the card floats gently.
       animation.current = gsap.timeline()
+        .fromTo(edge.current, { scaleY: 0, autoAlpha: 1 }, { scaleY: 1, duration: 0.45, ease: 'power3.out' })
         .fromTo(panel.current, {
-          autoAlpha: 0,
-          y: 28,
-          z: -80,
-          rotationX: 9,
-          rotationY: -16,
-          scale: 0.96,
-        }, {
           autoAlpha: 1,
-          y: 0,
-          z: 0,
-          rotationX: 0,
+          xPercent: 115,
+          rotationY: -24,
+          z: -60,
+        }, {
+          xPercent: 0,
           rotationY: 0,
-          scale: 1,
-          duration: 0.7,
-          ease: 'power3.out',
-        })
+          z: 0,
+          duration: 0.95,
+          ease: 'expo.out',
+        }, '-=0.1')
+        .fromTo('[data-promo-item]', { autoAlpha: 0, x: 18 }, { autoAlpha: 1, x: 0, duration: 0.45, ease: 'power3.out', stagger: 0.07 }, '-=0.55')
+        .to(edge.current, { scaleY: 0, autoAlpha: 0, duration: 0.5, ease: 'power2.inOut' }, '-=0.2')
         .to(panel.current, {
           y: -3,
           rotationY: 0.8,
@@ -189,13 +172,12 @@ export function PortfolioPromotion() {
       setOpen(false)
       return
     }
+    // Leave the way it came: back behind the right edge.
     gsap.to(panel.current, {
-      autoAlpha: 0,
-      y: 14,
-      z: -40,
-      rotationY: 9,
-      duration: 0.24,
-      ease: 'power2.in',
+      xPercent: 115,
+      rotationY: -18,
+      duration: 0.45,
+      ease: 'power3.in',
       onComplete: () => setOpen(false),
     })
   }
@@ -228,6 +210,8 @@ export function PortfolioPromotion() {
       className="pointer-events-none fixed right-4 z-[55] w-[min(22rem,calc(100vw-2rem))] sm:right-6"
       style={{ bottom: `calc(${footerOffset}px + env(safe-area-inset-bottom))`, perspective: '1000px' }}
     >
+      <div ref={edge} aria-hidden
+        className="pointer-events-none fixed right-0 top-1/2 z-[56] h-48 w-1.5 -translate-y-1/2 rounded-l-full bg-primary opacity-0 shadow-[0_0_24px_rgba(100,28,50,0.45)]" />
       <aside
         ref={panel}
         role="region"
@@ -246,7 +230,7 @@ export function PortfolioPromotion() {
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full border border-primary/10" />
           <div aria-hidden className="pointer-events-none absolute -right-5 -top-7 size-20 rotate-12 rounded-lg border border-primary/10 bg-white/30" />
 
-        <div className="relative flex items-start justify-between gap-3">
+        <div className="relative flex items-start justify-between gap-3" data-promo-item>
           <div>
             <p className="font-mono text-[10px] tracking-[0.12em] text-primary-2">Build by Ritesh Kumar</p>
             <h2 className="mt-1 text-lg font-semibold leading-tight tracking-[-0.02em] text-ink">Check out my Portfolio</h2>
@@ -261,7 +245,7 @@ export function PortfolioPromotion() {
           </button>
         </div>
 
-        <div aria-hidden className="relative mt-4 flex h-[74px] items-center gap-3 overflow-hidden rounded-md bg-primary-deep px-3 text-ivory">
+        <div aria-hidden data-promo-item className="relative mt-4 flex h-[74px] items-center gap-3 overflow-hidden rounded-md bg-primary-deep px-3 text-ivory">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-ivory/20 bg-ivory/10">
             <Layers className="size-5 text-[#E3C5CE]" />
           </div>
@@ -278,7 +262,7 @@ export function PortfolioPromotion() {
           </div>
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between gap-3">
+        <div className="relative mt-4 flex items-center justify-between gap-3" data-promo-item>
           <a
             href="https://riteshkr.info/"
             target="_blank"
