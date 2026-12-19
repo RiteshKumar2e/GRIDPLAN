@@ -312,3 +312,35 @@ def test_accounts_are_isolated(client, seeded):
     # The first account is unaffected.
     assert any(o["code"] == code for o in client.get("/api/orders").json())
     assert len(client.get("/api/machines").json()) == 5
+
+
+def test_admin_sees_every_account_but_users_do_not(client, seeded, monkeypatch):
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import Session
+
+    from app.core.config import get_settings
+    from app.core.security import hash_password
+    from app.database.session import get_engine
+    from app.main import create_app
+    from app.services.admin_bootstrap import bootstrap_admin
+
+    password = "Admin-Test-Password-2026"
+    monkeypatch.setenv("ADMIN_EMAIL", "admin@gridplan.example")
+    monkeypatch.setenv("ADMIN_PASSWORD_HASH", hash_password(password))
+    get_settings.cache_clear()
+    try:
+        with Session(get_engine()) as db:
+            bootstrap_admin(db, get_settings())
+        with TestClient(create_app()) as admin:
+            r = admin.post("/api/admin/auth/login", json={"email": "admin@gridplan.example", "password": password})
+            assert r.status_code == 200, r.text
+            # The administrator's own workspace is empty, yet the admin views span every account.
+            assert admin.get("/api/orders").json() == []
+            orders = admin.get("/api/admin/production-orders?page_size=100").json()
+            assert orders["total"] == len(client.get("/api/orders").json()) > 0
+            assert len(admin.get("/api/admin/machines").json()) == 5
+            assert admin.get("/api/admin/dashboard").json()["total_orders"] == orders["total"]
+        # A regular account still cannot reach the admin API.
+        assert client.get("/api/admin/production-orders").status_code == 403
+    finally:
+        get_settings.cache_clear()

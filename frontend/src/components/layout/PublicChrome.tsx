@@ -13,7 +13,6 @@ import { DeveloperCredit } from './DeveloperCredit'
 import { SUPPORT_EMAIL } from './Footer'
 
 export const SITE_NAV = [
-  { label: 'Home', to: '/' },
   { label: 'Platform', to: '/platform' },
   { label: 'How it Works', to: '/how-it-works' },
   { label: 'Optimization', to: '/optimization' },

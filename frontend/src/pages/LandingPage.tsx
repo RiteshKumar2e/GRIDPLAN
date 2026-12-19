@@ -25,12 +25,7 @@ export default function LandingPage() {
       <div ref={root}>
         <Hero />
         <Challenge />
-        <Platform />
-        <HowItWorks />
-        <Engine />
-        <Rescheduling />
-        <Scenarios />
-        <Industries />
+        <Explore />
         <Resources />
         <FinalCta />
       </div>
@@ -38,20 +33,71 @@ export default function LandingPage() {
   )
 }
 
-function ProductPageFrame({ children }: { children: ReactNode }) {
+function ProductPageFrame({ eyebrow, title, lead, children }: { eyebrow: string; title: string; lead: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
   useScrollReveal(root)
   return (
-    <PublicLayout>
-      <div ref={root}>{children}</div>
+    <PublicLayout footer>
+      <div ref={root}>
+        <header className="bg-grid border-b border-line">
+          <div className="mx-auto max-w-[1200px] px-5 pb-12 pt-14 sm:px-8 sm:pb-16 sm:pt-20">
+            <nav aria-label="Breadcrumb" className="mb-6 text-xs text-ink-2">
+              <ol className="flex items-center gap-1.5">
+                <li><Link to="/" className="hover:text-ink hover:underline">GRIDPLAN</Link></li>
+                <li aria-hidden>/</li>
+                <li aria-current="page" className="text-ink">{eyebrow}</li>
+              </ol>
+            </nav>
+            <Eyebrow>{eyebrow}</Eyebrow>
+            <h1 className="mt-5 max-w-3xl text-[clamp(2rem,6vw,3.4rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-balance text-ink">{title}</h1>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">{lead}</p>
+          </div>
+        </header>
+        {children}
+      </div>
     </PublicLayout>
+  )
+}
+
+// ------------------------------------------------------------------ home: explore the product
+const EXPLORE: { icon: LucideIcon; to: string; t: string; d: string }[] = [
+  { icon: LayoutGrid, to: '/platform', t: 'Platform', d: 'Production orders, machines and time-of-day tariffs managed in one planning workspace.' },
+  { icon: ClipboardList, to: '/how-it-works', t: 'How it Works', d: 'Four steps from plant data to an optimized schedule, and how it adapts when plans change.' },
+  { icon: Sigma, to: '/optimization', t: 'Optimization', d: 'The CP-SAT model: objective, decision variables and constraints, with scenario comparison.' },
+  { icon: Flag, to: '/solutions', t: 'Solutions', d: 'How energy-intensive industries such as steel, automotive and fabrication use tariff-aware scheduling.' },
+]
+
+function Explore() {
+  return (
+    <Section label="Explore GRIDPLAN">
+      <SectionHeading eyebrow="Explore" title="One scheduling workflow, four angles.">
+        <p className="mt-4 text-lg leading-relaxed text-ink-2">Each part of GRIDPLAN has its own page. Start wherever your question is.</p>
+      </SectionHeading>
+      <ul className="mt-12 grid gap-px overflow-hidden rounded-[6px] border border-line bg-line sm:grid-cols-2">
+        {EXPLORE.map(({ icon: Icon, to, t, d }) => (
+          <li key={to} data-reveal>
+            <Link to={to} className="group flex h-full items-start gap-5 bg-surface p-6 transition-colors hover:bg-ivory sm:p-8">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-line bg-ivory text-primary"><Icon className="size-5" aria-hidden /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-semibold text-ink">{t}</span>
+                <span className="mt-1.5 block text-sm leading-relaxed text-ink-2">{d}</span>
+                <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-primary">
+                  Open {t}<ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Section>
   )
 }
 
 export function PlatformPage() {
   usePageMeta('Platform', 'Explore GRIDPLAN production planning, machine management, and energy tariff management in one scheduling platform.')
   return (
-    <ProductPageFrame>
+    <ProductPageFrame eyebrow="Platform" title="Plan production, machines and energy in one workspace."
+      lead="Production orders, machine constraints and hourly electricity tariffs live together, so every schedule is built on current plant data.">
       <Platform />
       <PlatformCapabilities />
       <FinalCta />
@@ -62,7 +108,8 @@ export function PlatformPage() {
 export function HowItWorksPage() {
   usePageMeta('How It Works', 'See how GRIDPLAN configures plant data, optimizes production schedules, evaluates outcomes, and reschedules around change.')
   return (
-    <ProductPageFrame>
+    <ProductPageFrame eyebrow="How it Works" title="From plant data to an optimized schedule."
+      lead="Configure the plant once, run the optimizer, review the result, and reschedule when a machine fails or an urgent order arrives.">
       <HowItWorks />
       <Rescheduling />
       <FinalCta />
@@ -73,7 +120,8 @@ export function HowItWorksPage() {
 export function OptimizationOverviewPage() {
   usePageMeta('Optimization', 'Learn how GRIDPLAN uses CP-SAT mathematical optimization to schedule production around machine, deadline, and energy constraints.')
   return (
-    <ProductPageFrame>
+    <ProductPageFrame eyebrow="Optimization" title="A mathematical model, not a rule of thumb."
+      lead="GRIDPLAN formulates scheduling as a constraint program and solves it with Google OR-Tools CP-SAT, then compares scenarios side by side.">
       <Engine />
       <Scenarios />
       <FinalCta />
@@ -84,7 +132,8 @@ export function OptimizationOverviewPage() {
 export function SolutionsPage() {
   usePageMeta('Solutions', 'Explore GRIDPLAN applications for steel, automotive components, industrial machinery, fabrication, and energy-intensive manufacturing.')
   return (
-    <ProductPageFrame>
+    <ProductPageFrame eyebrow="Solutions" title="Built for energy-intensive manufacturing."
+      lead="Where large loads meet time-of-day tariffs, moving the same work to cheaper hours lowers the energy bill without missing deadlines.">
       <Industries />
       <FinalCta />
     </ProductPageFrame>
@@ -114,7 +163,7 @@ function Hero() {
             Balance production deadlines, machine capacity, and dynamic electricity tariffs with optimized manufacturing schedules.
           </p>
           <div data-hero className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <CtaLink to="/platform" icon={ArrowDown}>Explore the Platform</CtaLink>
+            <CtaLink to="/platform">Explore the Platform</CtaLink>
             {SUPPORT_EMAIL
               ? <CtaLink to={DEMO_HREF} variant="outline" icon={null}>Request a Demo</CtaLink>
               : <CtaLink to={status === 'authenticated' ? '/overview' : '/register'} variant="outline" icon={null}>
