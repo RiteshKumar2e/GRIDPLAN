@@ -48,7 +48,7 @@ function Bars() {
   })
 
   return (
-    <group ref={group}>
+    <group ref={group} position={[0, -0.18, 0]} scale={0.9}>
       <instancedMesh ref={mesh} args={[undefined, undefined, COLS * ROWS]}>
         <boxGeometry args={[0.22, 1, 0.22]} />
         <meshStandardMaterial roughness={0.45} metalness={0.1} />
@@ -61,7 +61,7 @@ export default function PromoScene() {
   return (
     <Canvas
       dpr={[1, 1.75]}
-      camera={{ position: [0, 0.6, 4.2], fov: 38 }}
+      camera={{ position: [0, 0.3, 4.4], fov: 36 }}
       gl={{ antialias: true, alpha: true, powerPreference: 'low-power' }}
       eventSource={typeof document !== 'undefined' ? document.body : undefined}
       eventPrefix="client"

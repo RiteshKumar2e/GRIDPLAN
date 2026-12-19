@@ -205,3 +205,8 @@
 /* Swiper pagination in brand colours (Solutions industries carousel). */
 .industries-swiper .swiper-pagination-bullet { background: #641C32; opacity: 0.25; width: 8px; height: 8px; transition: width 0.3s, opacity 0.3s; }
 .industries-swiper .swiper-pagination-bullet-active { opacity: 1; width: 22px; border-radius: 9999px; }
+
+/* Safety net: nothing may cause sideways scrolling on phones. */
+html, body { overflow-x: clip; }
+/* Grid children may shrink below their content (width-measured SVG charts otherwise push the page wider than the phone). */
+.grid > * { min-width: 0; }

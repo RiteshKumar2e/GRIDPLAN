@@ -234,7 +234,7 @@ export function PortfolioPromotion() {
 
   return (
     <div
-      className="pointer-events-none fixed right-4 z-[55] w-[min(22rem,calc(100vw-2rem))] sm:right-6"
+      className="pointer-events-none fixed right-3 z-[55] w-[min(16.5rem,calc(100vw-1.5rem))] sm:right-6 sm:w-[min(22rem,calc(100vw-2rem))]"
       style={{ bottom: `calc(${footerOffset}px + env(safe-area-inset-bottom))`, perspective: '1000px' }}
     >
       <div ref={edge} aria-hidden
@@ -251,7 +251,7 @@ export function PortfolioPromotion() {
           ref={card}
           onPointerEnter={() => tilt(true)}
           onPointerLeave={() => tilt(false)}
-          className="relative overflow-hidden rounded-lg border border-[#D8C8B9] bg-[#F7F1E8] p-4 text-ink shadow-[0_24px_70px_-28px_rgba(40,20,25,0.65),0_8px_24px_-12px_rgba(40,20,25,0.3)] sm:p-5"
+          className="relative overflow-hidden rounded-lg border border-[#D8C8B9] bg-[#F7F1E8] p-3 text-ink shadow-[0_24px_70px_-28px_rgba(40,20,25,0.65),0_8px_24px_-12px_rgba(40,20,25,0.3)] sm:p-5"
           style={{ transformStyle: 'preserve-3d' }}
         >
           <div aria-hidden className="pointer-events-none absolute -right-10 -top-12 size-32 rounded-full border border-primary/10" />
@@ -260,19 +260,19 @@ export function PortfolioPromotion() {
         <div className="relative flex items-start justify-between gap-3" data-promo-item>
           <div>
             <p className="font-mono text-[10px] tracking-[0.12em] text-primary-2">Build by Ritesh Kumar</p>
-            <h2 className="mt-1 text-lg font-semibold leading-tight tracking-[-0.02em] text-ink">Check out my Portfolio</h2>
+            <h2 className="mt-1 text-base font-semibold sm:text-lg leading-tight tracking-[-0.02em] text-ink">Check out my Portfolio</h2>
             </div>
           <button
             type="button"
             onClick={dismiss}
             aria-label="Close portfolio invitation"
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex size-9 shrink-0 items-center sm:size-11 justify-center rounded-full text-ink-2 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div aria-hidden data-promo-item className="relative mt-4 h-[96px] overflow-hidden rounded-md bg-primary-deep">
+        <div aria-hidden data-promo-item className="relative mt-2.5 h-[64px] overflow-hidden rounded-md bg-primary-deep sm:mt-4 sm:h-[96px]">
           {reducedMotion() ? (
             <StaticPreview />
           ) : (
@@ -280,10 +280,10 @@ export function PortfolioPromotion() {
               <PromoScene />
             </Suspense>
           )}
-          <span className="pointer-events-none absolute bottom-2 left-3 font-mono text-[9px] tracking-[0.14em] text-ivory/70">MOVE YOUR CURSOR</span>
+          <span className="pointer-events-none absolute bottom-2 left-3 font-mono text-[9px] tracking-[0.14em] text-ivory/70"><span className="hidden sm:inline">MOVE YOUR CURSOR</span><span className="sm:hidden">TOUCH TO TILT</span></span>
         </div>
 
-        <div className="relative mt-4 flex items-center justify-between gap-3" data-promo-item>
+        <div className="relative mt-2.5 flex items-center justify-between gap-2 sm:mt-4 sm:gap-3" data-promo-item>
           <a
             href="https://riteshkr.info/"
             target="_blank"
@@ -294,7 +294,7 @@ export function PortfolioPromotion() {
             onPointerLeave={() => animateArrow(false)}
             onFocus={() => animateArrow(true)}
             onBlur={() => animateArrow(false)}
-            className="group inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 py-2.5 text-sm font-medium text-ivory transition-colors hover:bg-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            className="group inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-3 py-2 text-sm sm:min-h-11 sm:px-4 sm:py-2.5 font-medium text-ivory transition-colors hover:bg-primary-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             Explore Portfolio
             <ArrowUpRight ref={arrow} className="size-4" aria-hidden="true" />
@@ -303,7 +303,7 @@ export function PortfolioPromotion() {
           <button
             type="button"
             onClick={dismiss}
-            className="min-h-11 rounded-[4px] px-2 text-sm text-ink-2 underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="min-h-10 rounded-[4px] px-2 text-sm text-ink-2 sm:min-h-11 underline-offset-4 transition-colors hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             Not now
           </button>

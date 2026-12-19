@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /overview
+Disallow: /orders
+Disallow: /machines
+Disallow: /tariffs
+Disallow: /schedule
+Disallow: /workspace
+Disallow: /rescheduling
+Disallow: /scenarios
+Disallow: /reports
+Disallow: /settings
+
+Sitemap: https://gridplan-eight.vercel.app/sitemap.xml

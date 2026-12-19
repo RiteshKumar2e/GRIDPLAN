@@ -116,14 +116,14 @@ export function HeroSchedule() {
   const cost = mode === 'base' ? BASE_COST : OPT_COST
 
   return (
-    <figure className="overflow-hidden rounded-[6px] border border-line bg-surface shadow-[0_1px_0_rgb(40_35_33/0.04),0_24px_48px_-28px_rgb(69_19_35/0.28)]">
+    <figure className="min-w-0 max-w-full overflow-hidden rounded-[6px] border border-line bg-surface shadow-[0_1px_0_rgb(40_35_33/0.04),0_24px_48px_-28px_rgb(69_19_35/0.28)]">
       <figcaption className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 font-mono text-2xs uppercase tracking-[0.12em] text-ink-2 sm:px-5">
         <span>Schedule · 24 h · 4 machines</span>
         <span className="rounded-[3px] border border-line px-1.5 py-0.5 text-[10px]">Illustrative</span>
       </figcaption>
       <div ref={box} className="px-2 pt-3 sm:px-3">
         {width > 0 && (
-          <svg ref={svg} width={width} height={height} role="img"
+          <svg ref={svg} className="block max-w-full" width={width} height={height} role="img"
             aria-label={`Illustrative production schedule of eight orders on four machines over 24 hours under a time-of-day tariff. ${mode === 'opt' ? 'Optimized plan' : 'Baseline plan'}: energy cost ${inr(cost)}.`}>
             <defs><Hatch id="hero-hatch" /></defs>
             {/* peak bands across the whole chart */}
@@ -228,7 +228,7 @@ export function TariffDay() {
   return (
     <div ref={box}>
       {width > 0 && (
-        <svg ref={svg} width={width} height={top + h + 24} role="img" aria-label="Hourly electricity price for one day: off-peak 5.20 rupees per kWh from 22:00 to 06:00, normal 7.40, peak 10.80 from 09:00 to 12:00 and 11.60 from 18:00 to 22:00.">
+        <svg ref={svg} className="block max-w-full" width={width} height={top + h + 24} role="img" aria-label="Hourly electricity price for one day: off-peak 5.20 rupees per kWh from 22:00 to 06:00, normal 7.40, peak 10.80 from 09:00 to 12:00 and 11.60 from 18:00 to 22:00.">
           {[4, 8, 12].map((p) => (
             <g key={p}>
               <line x1={0} x2={width} y1={top + h - (p / max) * h} y2={top + h - (p / max) * h} stroke={GRID} strokeDasharray="2 3" />
