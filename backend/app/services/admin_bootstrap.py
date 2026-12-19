@@ -34,8 +34,9 @@ def bootstrap_admin(db: Session, settings: Settings) -> bool:
         db.flush()
         changed = True
     else:
-        changed = not user.is_admin or user.password_hash != password_hash
+        changed = not user.is_admin or not user.is_active or user.password_hash != password_hash
         user.is_admin = True
+        user.is_active = True
         user.password_hash = password_hash
 
     if changed:

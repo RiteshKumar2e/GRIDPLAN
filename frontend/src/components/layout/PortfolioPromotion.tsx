@@ -8,7 +8,7 @@ import { useAuth } from '../../store/auth'
 const SHOW_AFTER_MS = 60_000
 const IDLE_BEFORE_SHOW_MS = 8_000
 const SESSION_KEY = 'gridplan.portfolio-promotion.v1'
-const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password'])
+const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'])
 
 function hasActiveForm(): boolean {
   const active = document.activeElement
@@ -49,7 +49,7 @@ export function PortfolioPromotion() {
   const closing = useRef(false)
 
   useLayoutEffect(() => {
-    eligible.current = status === 'anonymous' && !AUTH_PATHS.has(pathname)
+    eligible.current = status === 'anonymous' && !AUTH_PATHS.has(pathname) && !pathname.startsWith('/admin')
     lastActivity.current = performance.now()
   }, [pathname, status])
 

@@ -2,7 +2,7 @@ import {
   Activity, ArrowLeft, BarChart3, Boxes, ClipboardList, LayoutDashboard, LogOut,
   Menu, Search, Settings, ShieldCheck, Users, X,
 } from 'lucide-react'
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { ConfirmDialog, Overlay } from '../components/common/Overlay'
 import { Logo } from '../components/common/Logo'
@@ -10,6 +10,7 @@ import { Badge, Button, EmptyState, Kpi, LoadingBlock, Panel } from '../componen
 import { usePageMeta } from '../hooks/useUi'
 import { api } from '../services/api'
 import { ApiError, errorMessage } from '../services/http'
+import { useAuth } from '../store/auth'
 import type {
   AdminActivity, AdminDashboard, AdminIdentity, AdminMachine, AdminOrder, AdminPage,
   AdminRun, AdminSettings, AdminUser,
@@ -43,24 +44,24 @@ function cost(value: number | null): string {
 }
 
 function useAdminResource<T>(key: string, load: () => Promise<T>) {
-  const [data, setData] = useState<T | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [result, setResult] = useState<{ key: string; data: T | null; error: string | null } | null>(null)
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let active = true
-    setLoading(true)
-    setError(null)
     load().then((result) => {
-      if (active) setData(result)
+      if (active) setResult({ key, data: result, error: null })
     }).catch((reason: unknown) => {
-      if (active) setError(errorMessage(reason))
-    }).finally(() => {
-      if (active) setLoading(false)
+      if (active) setResult({ key, data: null, error: errorMessage(reason) })
     })
     return () => { active = false }
-  }, [key, version])
-  return { data, loading, error, refresh: () => setVersion((n) => n + 1) }
+  }, [key, version, load])
+  const current = result?.key === key ? result : null
+  return {
+    data: current?.data ?? null,
+    loading: current === null,
+    error: current?.error ?? null,
+    refresh: () => setVersion((n) => n + 1),
+  }
 }
 
 function PageTitle({ title, description, children }: { title: string; description: string; children?: ReactNode }) {
@@ -91,6 +92,7 @@ function LoadState({ loading, error, onRetry }: { loading: boolean; error: strin
 export function AdminLoginPage() {
   usePageMeta('Administrator sign in', 'Sign in to the GRIDPLAN administration dashboard.')
   const navigate = useNavigate()
+  const { refresh } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -102,6 +104,7 @@ export function AdminLoginPage() {
     setLoading(true)
     try {
       await api.admin.auth.login(email.trim(), password)
+      await refresh()
       navigate('/admin', { replace: true })
     } catch (reason) {
       setError(reason instanceof ApiError && reason.status === 401
@@ -115,7 +118,7 @@ export function AdminLoginPage() {
   return (
     <main className="grid min-h-dvh bg-ivory lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <section className="flex min-w-0 flex-col px-5 py-6 sm:px-10">
-        <Link to="/" aria-label="GRIDPLAN home" className="w-fit"><Logo to="/" className="h-10 w-auto" /></Link>
+        <Logo to="/" label="GRIDPLAN home" className="h-10 w-auto" />
         <div className="flex flex-1 items-center justify-center py-14">
           <div className="w-full max-w-[420px]">
             <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2">
@@ -186,6 +189,7 @@ export function AdminProtected() {
 
 function AdminLayout({ identity, children }: { identity: AdminIdentity; children: ReactNode }) {
   const navigate = useNavigate()
+  const { refresh } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -194,6 +198,7 @@ function AdminLayout({ identity, children }: { identity: AdminIdentity; children
     setLoggingOut(true)
     try {
       await api.admin.auth.logout()
+      await refresh()
       navigate('/admin/login', { replace: true })
     } catch (reason) {
       setLogoutError(errorMessage(reason))
@@ -242,7 +247,8 @@ function AdminLayout({ identity, children }: { identity: AdminIdentity; children
 }
 
 export function AdminOverviewPage() {
-  const { data, loading, error, refresh } = useAdminResource<AdminDashboard>('dashboard', () => api.admin.dashboard())
+  const load = useCallback(() => api.admin.dashboard(), [])
+  const { data, loading, error, refresh } = useAdminResource<AdminDashboard>('dashboard', load)
   return (
     <>
       <PageTitle title="Overview" description="Live operational metrics and the latest recorded platform activity." />
@@ -347,9 +353,10 @@ export function AdminUsersPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const key = `${query}|${role}|${status}|${page}`
-  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminUser>>(key, () => api.admin.users({
+  const load = useCallback(() => api.admin.users({
     q: query || undefined, role: role || undefined, status: status || undefined, page, page_size: 20,
-  }))
+  }), [query, role, status, page])
+  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminUser>>(key, load)
   const [selected, setSelected] = useState<AdminUser | null>(null)
   const [pending, setPending] = useState<{ user: AdminUser; body: { role?: AdminUser['role']; is_active?: boolean }; message: string } | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -395,7 +402,7 @@ export function AdminUsersPage() {
       <div className="p-4"><Pagination page={page} pageSize={20} total={data.total} onPage={setPage} /></div>
     </Panel>}
     <UserDetails user={selected} onClose={() => setSelected(null)} onChange={(user, body, message) => setPending({ user, body, message })} />
-    <ConfirmDialog open={!!pending} onClose={() => setPending(null)} onConfirm={() => void confirmUpdate()} loading={saving} danger={!!pending?.body.is_active === false} confirmLabel="Confirm change" title="Confirm account change">
+    <ConfirmDialog open={!!pending} onClose={() => setPending(null)} onConfirm={() => void confirmUpdate()} loading={saving} danger={pending?.body.is_active === false} confirmLabel="Confirm change" title="Confirm account change">
       {pending?.message}
     </ConfirmDialog>
     {actionError && <div role="alert" className="mt-4 text-sm text-error">{actionError}</div>}
@@ -409,7 +416,7 @@ function UserDetails({ user, onClose, onChange }: {
 }) {
   const { data, loading, error } = useAdminResource<AdminPage<AdminActivity>>(
     user ? `user-activity-${user.id}` : 'no-user',
-    () => user ? api.admin.userActivity(user.id, { page_size: 8 }) : Promise.resolve({ items: [], total: 0, page: 1, page_size: 8 }),
+    useCallback(() => user ? api.admin.userActivity(user.id, { page_size: 8 }) : Promise.resolve({ items: [], total: 0, page: 1, page_size: 8 }), [user?.id]),
   )
   if (!user) return <Overlay open={false} onClose={onClose} title="User details"><span /></Overlay>
   return <Overlay open onClose={onClose} title={user.full_name} description={user.email} size="lg">
@@ -450,9 +457,10 @@ export function AdminOrdersPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const key = `${query}|${status}|${page}`
-  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminOrder>>(key, () => api.admin.productionOrders({
+  const load = useCallback(() => api.admin.productionOrders({
     q: query || undefined, status: status || undefined, page, page_size: 20,
-  }))
+  }), [query, status, page])
+  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminOrder>>(key, load)
   return <>
     <PageTitle title="Production orders" description="Read-only view of order status, deadlines and currently assigned schedules." />
     <FilterBar>
@@ -484,7 +492,8 @@ export function AdminMachinesPage() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState('')
   const key = `${query}|${status}`
-  const { data, loading, error, refresh } = useAdminResource<AdminMachine[]>(key, () => api.admin.machines({ q: query || undefined, status: status || undefined }))
+  const load = useCallback(() => api.admin.machines({ q: query || undefined, status: status || undefined }), [query, status])
+  const { data, loading, error, refresh } = useAdminResource<AdminMachine[]>(key, load)
   return <>
     <PageTitle title="Machines" description="Machine availability, capacity and maintenance windows from the production database." />
     <FilterBar>
@@ -512,9 +521,10 @@ export function AdminOptimizationPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const key = `${status}|${page}`
-  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminRun>>(key, () => api.admin.optimization({
+  const load = useCallback(() => api.admin.optimization({
     status: status || undefined, page, page_size: 20,
-  }))
+  }), [status, page])
+  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminRun>>(key, load)
   return <>
     <PageTitle title="Optimization" description="Solver execution history, feasibility, cost comparisons and recorded failures." />
     <FilterBar><SelectFilter label="Solver status" value={status} onChange={(value) => { setStatus(value); setPage(1) }}>
@@ -546,7 +556,8 @@ export function AdminActivityPage() {
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const key = `${query}|${page}`
-  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminActivity>>(key, () => api.admin.activity({ q: query || undefined, page, page_size: 25 }))
+  const load = useCallback(() => api.admin.activity({ q: query || undefined, page, page_size: 25 }), [query, page])
+  const { data, loading, error, refresh } = useAdminResource<AdminPage<AdminActivity>>(key, load)
   return <>
     <PageTitle title="Activity logs" description="Platform events and administrator audit records, ordered by time." />
     <FilterBar><SearchBox value={query} onChange={(value) => { setQuery(value); setPage(1) }} placeholder="Search event, action or message" /></FilterBar>
@@ -558,7 +569,8 @@ export function AdminActivityPage() {
 }
 
 export function AdminSettingsPage() {
-  const { data, loading, error, refresh } = useAdminResource<AdminSettings>('settings', () => api.admin.settings())
+  const load = useCallback(() => api.admin.settings(), [])
+  const { data, loading, error, refresh } = useAdminResource<AdminSettings>('settings', load)
   return <>
     <PageTitle title="Settings" description="Read-only deployment and plant configuration. Secrets are never shown here." />
     {loading || error ? <LoadState loading={loading} error={error} onRetry={refresh} /> : data && <div className="grid gap-5 lg:grid-cols-2">
