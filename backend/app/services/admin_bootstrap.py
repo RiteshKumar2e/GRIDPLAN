@@ -5,13 +5,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import ConfigurationError, Settings
-from app.core.security import is_valid_password_hash
+from app.core.security import hash_password, is_valid_password_hash, verify_password
 from app.database.base import now_local
 from app.models import AdminAuditEvent, User
 
 
 def bootstrap_admin(db: Session, settings: Settings) -> bool:
-    password_hash = settings.admin_password_hash.strip()
+    plain = getattr(settings, "admin_password", "") or ""
+    password_hash = (getattr(settings, "admin_password_hash", "") or "").strip()
+    if plain:
+        # ADMIN_PASSWORD wins. Keep the stored hash if it already matches, so the hash
+        # (random salt) is not rewritten on every run.
+        existing = db.scalar(select(User).where(User.email == settings.admin_email))
+        if existing is not None and existing.password_hash and is_valid_password_hash(existing.password_hash)                 and verify_password(plain, existing.password_hash):
+            password_hash = existing.password_hash
+        else:
+            password_hash = hash_password(plain)
     if not password_hash:
         return False
     if not is_valid_password_hash(password_hash):

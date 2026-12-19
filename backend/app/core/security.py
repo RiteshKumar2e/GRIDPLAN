@@ -89,3 +89,17 @@ def password_problem(password: str, email: str | None = None) -> str | None:
 
 def normalise_email(email: str) -> str:
     return email.strip().lower()
+
+
+def check_admin_password(settings, password: str) -> bool:
+    """Verify an admin login attempt against ADMIN_PASSWORD or ADMIN_PASSWORD_HASH.
+
+    Always performs one scrypt verification so timing does not reveal which mode is used."""
+    import hmac
+
+    plain = getattr(settings, "admin_password", "") or ""
+    if plain:
+        verify_password(password, DUMMY_HASH)
+        return hmac.compare_digest(password.encode(), plain.encode())
+    stored = (getattr(settings, "admin_password_hash", "") or "").strip()
+    return verify_password(password, stored or DUMMY_HASH) and bool(stored)

@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     password_reset_minutes: int = 30
     admin_email: str = "riteshgridplan@gmail.com"
     admin_password_hash: str = ""
+    # Alternative to ADMIN_PASSWORD_HASH: the admin password itself. It stays server-side;
+    # the database still stores only a scrypt hash of it.
+    admin_password: str = ""
     admin_name: str = "Ritesh"
     # Outgoing e-mail for password resets (SMTP). Without SMTP_HOST, reset links are only
     # written to the server log in development; other environments refuse to issue them.
@@ -81,6 +84,10 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""
     smtp_starttls: bool = True
+
+    @property
+    def admin_configured(self) -> bool:
+        return bool(self.admin_password or self.admin_password_hash.strip())
 
     @field_validator("frontend_url")
     @classmethod

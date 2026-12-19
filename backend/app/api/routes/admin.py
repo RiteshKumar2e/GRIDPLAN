@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.api.routes.auth import _clear_session_cookie, _create_session, get_current_user
 from app.core.config import Settings, get_settings
 from app.core.exceptions import ConflictError, Forbidden, NotAuthenticated, NotFoundError, ServiceUnavailable
-from app.core.security import DUMMY_HASH, normalise_email, token_digest, verify_password
+from app.core.security import DUMMY_HASH, check_admin_password, normalise_email, token_digest, verify_password
 from app.database.base import now_local
 from app.database.session import get_db
 from app.database.tenancy import bypass
@@ -53,7 +53,7 @@ def require_admin(
 ) -> User:
     if not user.is_admin or user.email != settings.admin_email:
         raise Forbidden("Administrator access is required.")
-    if not settings.admin_password_hash:
+    if not settings.admin_configured:
         raise ServiceUnavailable("Administrator access is not configured.")
     # Administrators read across every account; the per-account filter stays on for everyone else.
     bypass(db)
@@ -85,12 +85,15 @@ def admin_login(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ):
-    if not settings.admin_password_hash:
+    if not settings.admin_configured:
         raise ServiceUnavailable("Administrator access is not configured.")
     email = normalise_email(data.email)
     user = db.scalar(select(User).where(User.email == email))
-    stored_hash = settings.admin_password_hash if email == settings.admin_email else DUMMY_HASH
-    valid_password = verify_password(data.password, stored_hash)
+    if email == settings.admin_email:
+        valid_password = check_admin_password(settings, data.password)
+    else:
+        verify_password(data.password, DUMMY_HASH)
+        valid_password = False
     if (
         not user or not user.is_active or not user.is_admin
         or email != settings.admin_email or not valid_password
