@@ -37,6 +37,10 @@ def create_app() -> FastAPI:
     )
     register_exception_handlers(app)
 
+    @app.get("/", include_in_schema=False)
+    def root():
+        return {"service": f"{settings.app_name} API", "health_check": "/api/health"}
+
     app.add_middleware(
         RateLimitMiddleware,
         per_minute=settings.rate_limit_per_minute,

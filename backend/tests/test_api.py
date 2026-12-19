@@ -33,6 +33,14 @@ def test_health(client):
     assert body["database"]["status"] == "ok" and body["database"]["schema"] == "ready"
 
 
+def test_api_root_points_to_health_endpoint(client):
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json()["service"].endswith(" API")
+    assert response.json()["health_check"] == "/api/health"
+
+
 def test_authentication_and_single_use_password_reset(client, caplog):
     assert client.get("/api/auth/me").status_code == 200
     assert client.post("/api/auth/login", json={

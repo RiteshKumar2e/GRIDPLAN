@@ -1,7 +1,8 @@
 import axios, { AxiosError } from 'axios'
 import type { ApiErrorBody } from '../types/api'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'https://gridplan-backend.vercel.app/api'
+const localApiURL = import.meta.env.VITE_API_BASE_URL || 'https://gridplan-backend.vercel.app/api'
+const baseURL = import.meta.env.PROD ? '/api' : localApiURL
 
 export const API_BASE_URL = baseURL
 
