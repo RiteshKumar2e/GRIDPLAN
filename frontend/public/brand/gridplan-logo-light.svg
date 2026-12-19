@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 212 48" role="img" aria-labelledby="t"><title id="t">GRIDPLAN</title>
+  <g fill="none" stroke="#641C32" stroke-opacity="0.28" stroke-width="1">
+    <path d="M6 3v42M18 3v42M30 3v42M42 3v42"/>
+  </g>
+  <g stroke="#87364B" stroke-width="2" stroke-linecap="square">
+    <path d="M17 35v-8M29 21v-8"/>
+  </g>
+  <rect x="6" y="35" width="14" height="6" fill="#87364B"/>
+  <rect x="14" y="21" width="18" height="6" fill="#641C32"/>
+  <path d="M26 7h14l4 3-4 3H26z" fill="#641C32"/>
+  <text x="60" y="32.5" fill="#451323" font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif" font-size="23" letter-spacing="3.2"><tspan font-weight="600">GRID</tspan><tspan font-weight="400">PLAN</tspan></text>
+</svg>

@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build output
+frontend/dist/
+dist/
+build/
+*.tsbuildinfo
+frontend/node_modules/.vite/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# Environment files (secrets) - keep the examples
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Local databases must never be committed (GRIDPLAN uses hosted Turso only)
+*.db
+*.sqlite
+*.sqlite3
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Graphify output
+graphify-out/

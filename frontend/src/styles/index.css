@@ -1,0 +1,180 @@
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-sans/700.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ tokens
+   Deep Crimson Burgundy + Warm Ivory Cream.
+   ink-2 and warning-ink are contrast-adjusted text variants of the brand
+   secondary text (#77706B) and warning (#B77B35) tokens: the originals stay
+   in use for large text, icons and fills, but fall below WCAG AA (4.5:1) as
+   small text on the ivory canvas.                                          */
+@theme {
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+
+  --color-primary: #641c32;
+  --color-primary-deep: #451323;
+  --color-primary-2: #87364b;
+  --color-primary-tint: #f3e7ea;
+  --color-primary-wash: #faf1f3;
+  --color-ivory: #f7f2e9;
+  --color-cream: #efe7db;
+  --color-surface: #fffcf7;
+  --color-ink: #282321;
+  --color-ink-2: #6b645f;
+  --color-ink-3: #77706b;
+  --color-line: #e6ddd2;
+  --color-line-strong: #d6cabb;
+  --color-success: #47765e;
+  --color-success-tint: #e7f0ea;
+  --color-warning: #b77b35;
+  --color-warning-ink: #8a5a22;
+  --color-warning-tint: #f6ecdf;
+  --color-error: #a54141;
+  --color-error-tint: #f6e4e2;
+
+  /* charts: validated categorical pair + ordinal tariff ramp */
+  --color-series-1: #87364b;
+  --color-series-2: #1f6fa8;
+  --color-period-offpeak: #d9b4be;
+  --color-period-normal: #b0687c;
+  --color-period-peak: #641c32;
+
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 6px;
+
+  --shadow-panel: 0 1px 0 rgb(40 35 33 / 0.04);
+  --shadow-raised: 0 1px 2px rgb(40 35 33 / 0.06), 0 8px 24px -12px rgb(69 19 35 / 0.18);
+  --shadow-overlay: 0 24px 48px -16px rgb(40 35 33 / 0.28);
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-ivory text-ink font-sans antialiased;
+    font-feature-settings: 'tnum' 0;
+    min-width: 320px;
+  }
+  ::selection {
+    background: var(--color-primary-tint);
+    color: var(--color-primary-deep);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary-2);
+    outline-offset: 2px;
+  }
+  h1, h2, h3, h4 {
+    @apply text-ink;
+    letter-spacing: -0.01em;
+  }
+  input, select, textarea, button {
+    font: inherit;
+  }
+  [type='datetime-local']::-webkit-calendar-picker-indicator,
+  [type='date']::-webkit-calendar-picker-indicator {
+    opacity: 0.6;
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  .eyebrow {
+    @apply text-2xs font-semibold uppercase text-ink-2;
+    letter-spacing: 0.12em;
+  }
+  .panel {
+    @apply bg-surface border border-line rounded-md;
+    box-shadow: var(--shadow-panel);
+  }
+  .field-input {
+    @apply w-full rounded-sm border border-line-strong bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3 transition-colors;
+  }
+  .field-input:hover {
+    @apply border-ink-3;
+  }
+  .field-input:focus {
+    @apply border-primary-2 outline-none;
+    box-shadow: 0 0 0 3px rgb(135 54 75 / 0.14);
+  }
+  .field-input[aria-invalid='true'] {
+    @apply border-error;
+  }
+  .data-table {
+    @apply w-full border-collapse text-sm;
+  }
+  .data-table th {
+    @apply border-b border-line bg-ivory/60 px-3 py-2.5 text-left text-2xs font-semibold uppercase text-ink-2 whitespace-nowrap;
+    letter-spacing: 0.08em;
+  }
+  .data-table td {
+    @apply border-b border-line/70 px-3 py-2.5 align-middle;
+  }
+  .data-table tbody tr {
+    @apply transition-colors;
+  }
+  .data-table tbody tr:hover {
+    @apply bg-primary-wash/60;
+  }
+  .hatch {
+    background-image: repeating-linear-gradient(135deg, rgb(119 112 107 / 0.28) 0 2px, transparent 2px 7px);
+  }
+  .hatch-error {
+    background-image: repeating-linear-gradient(135deg, rgb(165 65 65 / 0.35) 0 2px, transparent 2px 7px);
+  }
+}
+
+/* Gantt drag ghost & scroll */
+.gantt-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body {
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-full {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .panel {
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .data-table th {
+    background: #f7f2e9 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

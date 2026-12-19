@@ -1,0 +1,54 @@
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+
+/** Public, indexable routes. Application pages behind them are listed too, as they have no auth wall. */
+const ROUTES = ['/', '/orders', '/machines', '/tariffs', '/schedule', '/optimization', '/rescheduling',
+  '/scenarios', '/reports', '/settings', '/privacy', '/terms']
+
+/** Emits robots.txt and sitemap.xml with absolute URLs for the configured site origin. */
+function seoFiles(siteUrl: string): Plugin {
+  const origin = siteUrl.replace(/\/$/, '')
+  return {
+    name: 'gridplan-seo-files',
+    generateBundle() {
+      const today = new Date().toISOString().slice(0, 10)
+      const urls = ROUTES.map((r) => `  <url><loc>${origin}${r}</loc><lastmod>${today}</lastmod></url>`).join('\n')
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`,
+      })
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const siteUrl = env.VITE_SITE_URL || 'http://localhost:5173'
+  return {
+    plugins: [react(), tailwindcss(), seoFiles(siteUrl)],
+    server: { port: 5173, strictPort: true },
+    preview: { port: 4173 },
+    build: {
+      target: 'es2022',
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('recharts') || id.includes('d3-') || id.includes('victory')) return 'charts'
+              if (id.includes('gsap')) return 'gsap'
+              if (id.includes('react-hook-form') || id.includes('zod') || id.includes('@hookform')) return 'forms'
+              if (id.includes('react') || id.includes('scheduler')) return 'react'
+            }
+          },
+        },
+      },
+    },
+  }
+})
