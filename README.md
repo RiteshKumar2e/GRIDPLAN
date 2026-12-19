@@ -53,6 +53,7 @@ GRIDPLAN/
 │   │   ├── models/ schemas/ repositories/ middleware/ core/
 │   ├── scripts/        init_db, check_db, seed
 │   ├── tests/          pytest (unit + API integration)
+│   ├── index.py        Vercel FastAPI entrypoint
 │   ├── .env.example
 │   └── requirements.txt
 ├── frontend/           React + TypeScript + Vite + Tailwind + GSAP + Recharts
@@ -96,6 +97,7 @@ Fill in `backend/.env`:
 | `TURSO_DATABASE_URL` | `libsql://<db>-<org>.turso.io` (required) |
 | `TURSO_AUTH_TOKEN` | Turso token (required for `*.turso.io`) |
 | `FRONTEND_URL` | allowed CORS origin; production: `https://gridplan-eight.vercel.app` |
+| `ADDITIONAL_CORS_ORIGINS` | extra allowed origins, including local UI: `http://localhost:5173` |
 | `ENFORCE_HTTPS` | `true` in production: redirect to HTTPS and send HSTS |
 | `RATE_LIMIT_PER_MINUTE` | mutating requests per IP per minute (solver endpoints: 20) |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | authentication requests per IP per minute, including reset-token checks |
@@ -208,7 +210,36 @@ All endpoints are under `/api`; the full schema is at `/api/docs`. Health and au
 
 - Set `ENVIRONMENT=production` and `ENFORCE_HTTPS=true` on the backend, and serve both apps over HTTPS.
 - Set backend `FRONTEND_URL=https://gridplan-eight.vercel.app` for password-reset links and `ADDITIONAL_CORS_ORIGINS=http://localhost:5173` so the hosted API accepts local frontend development. Set frontend `VITE_API_BASE_URL=https://gridplan-backend.vercel.app/api` and `VITE_SITE_URL=https://gridplan-eight.vercel.app` in Vercel and before production builds.
+- For separate Vercel frontend/backend domains, set backend `COOKIE_SAMESITE=none` and `COOKIE_SECURE=true` so the browser can send the HttpOnly session cookie cross-site.
 - Run several API workers only if they share the same Turso database. Writes are serialised per process.
+
+## Vercel environment setup
+
+Open [Vercel Dashboard](https://vercel.com/dashboard), select each project, then open **Settings → Environment Variables**. Configure Production (and Preview if used) for both projects, save, then redeploy.
+
+**Frontend project** (Root Directory: `frontend/`):
+
+| Name | Value |
+|---|---|
+| `VITE_API_BASE_URL` | `https://gridplan-backend.vercel.app/api` |
+| `VITE_SITE_URL` | `https://gridplan-eight.vercel.app` |
+
+**Backend project** (Root Directory: `backend/`, FastAPI entrypoint: `index.py`):
+
+| Name | Value |
+|---|---|
+| `TURSO_DATABASE_URL` | Your hosted Turso URL |
+| `TURSO_AUTH_TOKEN` | Your Turso auth token |
+| `ENVIRONMENT` | `production` |
+| `FRONTEND_URL` | `https://gridplan-eight.vercel.app` |
+| `ADDITIONAL_CORS_ORIGINS` | `http://localhost:5173` |
+| `ENFORCE_HTTPS` | `true` |
+| `COOKIE_SAMESITE` | `none` |
+| `COOKIE_SECURE` | `true` |
+| `ADMIN_EMAIL` | `riteshgridplan@gmail.com` |
+| `ADMIN_PASSWORD_HASH` | Generated scrypt hash; never use the plaintext password |
+
+The backend’s health URL is [`https://gridplan-backend.vercel.app/api/health`](https://gridplan-backend.vercel.app/api/health). Check it before retrying frontend sign-in. See [Vercel’s FastAPI deployment guide](https://vercel.com/docs/frameworks/backend/fastapi) and [environment variable documentation](https://vercel.com/docs/environment-variables).
 
 ## Limitations
 
