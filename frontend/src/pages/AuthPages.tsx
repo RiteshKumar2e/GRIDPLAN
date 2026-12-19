@@ -39,11 +39,13 @@ type LoginValues = z.infer<typeof loginSchema>
 
 export function LoginPage() {
   usePageMeta('Sign in', 'Sign in to the GRIDPLAN production scheduling workspace.')
-  const { login, status } = useAuth()
+  const { login, status, user } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const location = useLocation()
   const next = safeNext(params.get('next'))
+  // The administrator lands in the admin console unless a specific page was requested.
+  const destination = (u: { is_admin?: boolean } | null) => (!params.get('next') && u?.is_admin ? '/admin' : next)
   const [error, setError] = useState<string | null>(null)
   const notice = (location.state as { notice?: string } | null)?.notice
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({
@@ -51,13 +53,13 @@ export function LoginPage() {
     defaultValues: { email: '', password: '', remember: true },
   })
 
-  if (status === 'authenticated') return <Navigate to={next} replace />
+  if (status === 'authenticated') return <Navigate to={destination(user)} replace />
 
   const onSubmit = handleSubmit(async (v) => {
     setError(null)
     try {
-      await login(v.email.trim(), v.password, v.remember)
-      navigate(next, { replace: true })
+      const signedIn = await login(v.email.trim(), v.password, v.remember)
+      navigate(destination(signedIn), { replace: true })
     } catch (e) {
       setError(authError(e, 'Could not sign you in. Try again.'))
     }

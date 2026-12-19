@@ -16,8 +16,11 @@ export function pageEnter(el: Element | null) {
 /** Staggered reveal for KPI tiles, cards and list rows. */
 export function staggerIn(targets: gsap.TweenTarget, opts: { y?: number; stagger?: number; delay?: number } = {}) {
   if (reducedMotion()) return
+  // Skip silently when nothing matches (e.g. an empty workspace has no KPI tiles).
+  const els = gsap.utils.toArray(targets)
+  if (!els.length) return
   gsap.fromTo(
-    targets,
+    els,
     { autoAlpha: 0, y: opts.y ?? 12 },
     { autoAlpha: 1, y: 0, duration: 0.5, ease: EASE, stagger: opts.stagger ?? 0.05, delay: opts.delay ?? 0.05, clearProps: 'transform' },
   )

@@ -88,6 +88,7 @@ class UserOut(BaseModel):
     full_name: str
     company: str
     role: Role
+    is_admin: bool = False
     created_at: datetime
     last_login_at: datetime | None
 

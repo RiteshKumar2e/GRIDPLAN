@@ -480,6 +480,8 @@ export interface User {
   full_name: string
   company: string
   role: AccountRole
+  /** True only for the configured administrator account. */
+  is_admin?: boolean
   created_at: string
   last_login_at: string | null
 }
