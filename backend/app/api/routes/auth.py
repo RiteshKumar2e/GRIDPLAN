@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings, get_settings
-from app.core.exceptions import AppError, ConflictError, NotAuthenticated, ValidationFailed
+from app.core.exceptions import AppError, ConflictError, NotAuthenticated, ServiceUnavailable, ValidationFailed
 from app.core.security import (
     DUMMY_HASH,
     hash_password,
@@ -198,7 +198,7 @@ def forgot_password(
     link = f"{settings.frontend_url}/reset-password?token={token}"
     try:
         send_password_reset(settings, user.email, user.full_name, link, settings.password_reset_minutes)
-    except Exception:
+    except ServiceUnavailable:
         db.execute(delete(PasswordResetToken).where(PasswordResetToken.token_hash == token_digest(token)))
         db.commit()
         raise

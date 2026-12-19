@@ -33,7 +33,7 @@ function AccountActions({ compact = false, onNavigate }: { compact?: boolean; on
         className={`inline-flex h-9 items-center justify-center rounded-[4px] px-3 text-sm font-medium text-ink transition-colors hover:bg-cream ${compact ? 'w-full border border-line-strong' : ''}`}>
         Sign in
       </Link>
-      <CtaLink to="/register" size="sm" icon={null} className={compact ? 'w-full' : ''} onClick={onNavigate}>Create account</CtaLink>
+      <CtaLink to="/register" size="sm" icon={null} className={compact ? 'w-full' : ''} onClick={onNavigate}>Join the network</CtaLink>
     </>
   )
 }

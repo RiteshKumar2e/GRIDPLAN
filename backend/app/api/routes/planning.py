@@ -51,7 +51,8 @@ def health_check(response: Response):
             conn.exec_driver_sql("SELECT 1").scalar_one()
             tables = set(inspect(conn).get_table_names())
         db["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
-        db["schema"] = "ready" if {"orders", "machines", "schedules"} <= tables else "not_initialised"
+        required = {"orders", "machines", "schedules", "users", "auth_sessions", "password_reset_tokens"}
+        db["schema"] = "ready" if required <= tables else "not_initialised"
     except Exception as exc:  # noqa: BLE001 - health must report, not raise
         db.update(status="error", error=type(exc).__name__)
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE

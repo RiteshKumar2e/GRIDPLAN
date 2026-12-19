@@ -1,6 +1,8 @@
 """End-to-end API tests against a real (test) Turso/libSQL database."""
 from __future__ import annotations
 
+import logging
+import re
 from datetime import datetime, timedelta
 
 import pytest
@@ -20,7 +22,8 @@ def test_database_connectivity_and_schema(test_engine, seeded):
         assert conn.execute(text("SELECT 1")).scalar_one() == 1
         tables = set(inspect(conn).get_table_names())
     assert {"orders", "machines", "tariff_profiles", "tariff_rates", "schedules", "schedule_assignments",
-            "optimization_runs", "scenarios", "maintenance_windows", "site_settings"} <= tables
+            "optimization_runs", "scenarios", "maintenance_windows", "site_settings", "users", "auth_sessions",
+            "password_reset_tokens"} <= tables
 
 
 def test_health(client):
@@ -28,6 +31,46 @@ def test_health(client):
     assert r.status_code == 200
     body = r.json()
     assert body["database"]["status"] == "ok" and body["database"]["schema"] == "ready"
+
+
+def test_authentication_and_single_use_password_reset(client, caplog):
+    assert client.get("/api/auth/me").status_code == 200
+    assert client.post("/api/auth/login", json={
+        "email": "test-user@gridplan.example",
+        "password": "wrong-password-2026",
+        "remember": False,
+    }).status_code == 401
+
+    with caplog.at_level(logging.WARNING, logger="gridplan.mail"):
+        response = client.post("/api/auth/forgot-password", json={"email": "test-user@gridplan.example"})
+    assert response.status_code == 200
+    assert "If an account exists" in response.json()["message"]
+    token_match = re.search(r"/reset-password\?token=([^ ]+)", caplog.text)
+    assert token_match is not None
+    token = token_match.group(1)
+    assert client.get("/api/auth/reset-password", params={"token": token}).json()["valid"] is True
+
+    new_password = "New-Gridplan-Password-2026"
+    response = client.post("/api/auth/reset-password", json={"token": token, "password": new_password})
+    assert response.status_code == 200, response.text
+    assert client.get("/api/auth/me").status_code == 401  # reset revokes existing sessions
+    assert client.post("/api/auth/login", json={
+        "email": "test-user@gridplan.example",
+        "password": "Gridplan-Test-Password-2026",
+        "remember": False,
+    }).status_code == 401
+    assert client.post("/api/auth/login", json={
+        "email": "test-user@gridplan.example",
+        "password": new_password,
+        "remember": True,
+    }).status_code == 200
+    assert client.post("/api/auth/reset-password", json={"token": token, "password": new_password}).status_code == 410
+
+
+def test_data_endpoints_require_a_session(client):
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/orders").status_code == 401
+    assert client.get("/api/health").status_code == 200
 
 
 def test_order_crud_and_validation(client, seeded):

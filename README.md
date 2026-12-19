@@ -15,6 +15,7 @@ Built for HackDay 2.0, problem **IND03: Dynamically Scheduled Production Based o
 - **Dynamic rescheduling**: covers machine breakdowns, urgent orders, deadline changes, capacity changes and tariff changes. Work that is finished, running or locked before the freeze time stays fixed. The before/after diff explains each change.
 - **Scenario simulator**: what-if runs held entirely in memory (peak price +20%, machine down, urgent order and others). Results are always labelled as simulated.
 - **Reports**: six report types, with CSV download and a print view.
+- **Accounts**: email/password registration and sign-in, HttpOnly cookie sessions, protected planning APIs, and single-use password reset links.
 - **Launch quality**:
   - Responsive layout with a mobile menu, a custom 404 page, and privacy and terms pages.
   - An opt-in, cookie-less analytics banner.
@@ -96,7 +97,14 @@ Fill in `backend/.env`:
 | `FRONTEND_URL` | allowed CORS origin, default `http://localhost:5173` |
 | `ENFORCE_HTTPS` | `true` in production: redirect to HTTPS and send HSTS |
 | `RATE_LIMIT_PER_MINUTE` | mutating requests per IP per minute (solver endpoints: 20) |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | authentication requests per IP per minute, including reset-token checks |
+| `SESSION_COOKIE_NAME`, `COOKIE_SAMESITE` | HttpOnly session cookie name and SameSite policy |
+| `SESSION_HOURS`, `REMEMBER_DAYS` | session expiry for ordinary and remembered sign-ins |
+| `PASSWORD_RESET_MINUTES` | single-use reset-link lifetime |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_STARTTLS` | optional SMTP delivery for password reset |
 | `TEST_TURSO_DATABASE_URL`, `TEST_TURSO_AUTH_TOKEN` | separate database for integration tests |
+
+In development/test, if SMTP is not configured, reset links are written to the backend log. In staging/production, configure SMTP before enabling password reset. The browser only receives an HttpOnly session cookie; the database stores scrypt password hashes and SHA-256 digests of session/reset tokens.
 
 Create the schema, check the connection, load the demo data and start the API:
 
@@ -183,6 +191,7 @@ All endpoints are under `/api`; the full schema is at `/api/docs`.
 
 | Area | Endpoints |
 |---|---|
+| Authentication | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/forgot-password`, `GET/POST /auth/reset-password` |
 | Health and dashboard | `GET /health`, `GET /dashboard/overview` |
 | Orders | `GET/POST /orders`, `GET/PUT/DELETE /orders/{id}`, `PATCH /orders/{id}/status`, `GET /orders/export`, `POST /orders/import` |
 | Machines | `GET/POST /machines`, `PUT/DELETE /machines/{id}`, `POST/DELETE /machines/{id}/maintenance[/{wid}]` |
@@ -205,4 +214,4 @@ All endpoints are under `/api`; the full schema is at `/api/docs`.
 - Time is plant-local: all times are naive local datetimes, with no time-zone conversion.
 - Energy cost covers the tariff energy price only. Demand charges and taxes are not modelled.
 - Large instances (hundreds of orders over 14 days in 15-minute slots) may reach the time limit. The result is then reported as *feasible*, not optimal.
-- There are no user accounts or roles. Put the app behind your own authentication if it is exposed beyond a trusted network.
+- Planning API endpoints require a signed-in account. Accounts are not isolated into separate plant workspaces; all signed-in users currently share the configured GRIDPLAN plant data.

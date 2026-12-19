@@ -49,10 +49,11 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):
-    """Sliding-window limit per client IP for mutating requests (abuse/spam protection).
+    """Sliding-window limits per client IP for auth and mutating requests.
 
     Optimization, rescheduling and scenario endpoints are CPU-heavy and get a
-    stricter budget.  Read-only requests are not limited.
+    stricter budget. Authentication endpoints (including GET token checks) use
+    their own stricter budget; other read-only requests are not limited.
     """
 
     HEAVY_PREFIXES = ("/api/optimization/run", "/api/rescheduling/run", "/api/scenarios")

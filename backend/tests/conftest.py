@@ -34,6 +34,7 @@ def test_engine():
     os.environ["TURSO_DATABASE_URL"] = TEST_URL
     os.environ["TURSO_AUTH_TOKEN"] = TEST_TOKEN
     os.environ["RATE_LIMIT_PER_MINUTE"] = "0"
+    os.environ["AUTH_RATE_LIMIT_PER_MINUTE"] = "0"
     os.environ.setdefault("ENVIRONMENT", "test")
     from app.core.config import get_settings
     from app.database.session import get_engine, get_sessionmaker
@@ -75,4 +76,13 @@ def client(seeded):
     from app.main import create_app
 
     with TestClient(create_app()) as c:
+        response = c.post("/api/auth/register", json={
+            "full_name": "GRIDPLAN Test User",
+            "email": "test-user@gridplan.example",
+            "company": "GRIDPLAN Test Company",
+            "role": "planner",
+            "password": "Gridplan-Test-Password-2026",
+            "accept_terms": True,
+        })
+        assert response.status_code == 201, response.text
         yield c

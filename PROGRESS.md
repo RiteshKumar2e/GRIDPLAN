@@ -15,12 +15,12 @@ This file records what has been built so far, what is half-done and what is stil
 | Planning workspace: 10 app pages | Done |
 | Launch checklist (SEO, 404, privacy and terms, consent, mobile menu …) | Done |
 | Landing page (`/`) | Code written, type-check passes, **not yet visually verified** |
-| Footer, "Built by Ritesh Kumar" popup | Code written, **not yet verified** |
-| Login, Register, Forgot and Reset password pages | Frontend done, **backend endpoints not built yet** |
-| Protected app routes | Frontend done, **backend protection not built yet** |
+| Footer, "Built by Ritesh Kumar" popup | Implemented; existing accessible modal includes the requested links |
+| Login, Register, Forgot and Reset password pages | Frontend and FastAPI endpoints implemented |
+| Protected app routes | Frontend redirects and backend API authentication implemented |
 | README ("professional and interactive") | Basic README exists, **upgrade pending** |
 
-> **Important:** the frontend now sends every app page (`/overview`, `/orders` …) to `/login` first. The backend `/api/auth/*` endpoints are not built yet, so **you cannot sign in at the moment**. This is the next task.
+> **Important:** account registration, sign-in, sign-out, session checks and password reset now use the FastAPI API. Apply the schema with `python -m scripts.init_db` before using the endpoints on a database that has not been initialized since auth tables were added.
 
 ---
 
@@ -39,6 +39,7 @@ This file records what has been built so far, what is half-done and what is stil
 - **Scenario simulator**: runs in memory and is always labelled as a simulation.
 - **Reports**: six report types with CSV export.
 - Security: rate limiting, security headers and optional HTTPS enforcement.
+- Authentication: scrypt password hashes, hashed server-side session/reset tokens, HttpOnly cookies, protected planning APIs, and per-IP auth rate limits.
 - Database scripts:
   - `python -m scripts.init_db` creates the schema.
   - `python -m scripts.check_db` checks the connection.
@@ -106,20 +107,20 @@ The Overview moved to `/overview`. The landing page sections are:
 - App pages need a signed-in user; anyone else is redirected to `/login`.
 - The sidebar shows the signed-in user and a **Sign out** button.
 
+### Backend authentication
+- Register/login/logout/me and forgot/reset-password routes are implemented and use the existing Turso models.
+- Password reset links are single use, expire after the configured 30-minute default, and are emailed through SMTP (development logs the link when SMTP is not configured).
+- Planning, catalog, reporting and optimization endpoints require an authenticated session; health and auth routes remain public as appropriate.
+- Integration coverage now includes session enforcement and password-reset revocation/reuse checks. The integration suite still requires a separate test Turso database.
+
 ---
 
 ## 4. Next steps
 
-1. **Backend authentication** (no new packages needed):
-   - Users table. Passwords hashed with `scrypt`; plain text is never stored.
-   - Sessions in an HttpOnly cookie; only a hash of the session token is stored in Turso.
-   - `POST /api/auth/register`, `login`, `logout`, `GET /api/auth/me`.
-   - Password reset: single-use token valid for 30 minutes, sent by SMTP. The SMTP settings go in `backend/.env`. In development without SMTP, the link is printed in the server log.
-   - Every data endpoint requires sign-in, and the auth endpoints get stricter rate limits.
-   - New tests for the auth flow; the existing API tests will be updated.
-2. Run `python -m scripts.init_db` once on your Turso database to add the new user tables. This doesn't affect existing data.
-3. Screenshot checks at desktop, tablet and mobile sizes, and fix anything that looks off.
-4. Production build and lint.
+1. Apply the auth schema to your Turso database using `python -m scripts.init_db`; this creates missing auth tables without changing existing data.
+2. Configure SMTP in `backend/.env` for password-reset email delivery outside development/test.
+3. Verify the landing and authentication pages at desktop, tablet and mobile sizes.
+4. Run the production build, lint and the API integration suite against the separate test database.
 5. **README upgrade**: badges, a table of contents, collapsible sections and a Mermaid architecture diagram.
 
 ---

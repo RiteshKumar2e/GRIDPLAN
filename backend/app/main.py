@@ -7,11 +7,11 @@ from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import auth, catalog, planning
+from app.api.routes.auth import get_current_user
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.middleware.http import RateLimitMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
-from app.api.routes.auth import get_current_user
 
 log = get_logger("gridplan")
 
