@@ -29,7 +29,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { user: current } = await api.auth.session()
       setUser(current)
       setStatus(current ? 'authenticated' : 'anonymous')
-    } catch {
+    } catch (e) {
+      // Older backends have no /auth/session: fall back to /auth/me (401 = signed out).
+      if (e instanceof ApiError && e.status === 404) {
+        try {
+          setUser(await api.auth.me())
+          setStatus('authenticated')
+        } catch (err) {
+          setUser(null)
+          setStatus(err instanceof ApiError && err.status === 401 ? 'anonymous' : 'unreachable')
+        }
+        return
+      }
       setUser(null)
       setStatus('unreachable')
     }
