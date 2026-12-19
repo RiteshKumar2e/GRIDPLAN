@@ -95,7 +95,7 @@ Fill in `backend/.env`:
 |---|---|
 | `TURSO_DATABASE_URL` | `libsql://<db>-<org>.turso.io` (required) |
 | `TURSO_AUTH_TOKEN` | Turso token (required for `*.turso.io`) |
-| `FRONTEND_URL` | allowed CORS origin, default `http://localhost:5173` |
+| `FRONTEND_URL` | allowed CORS origin; production: `https://gridplan-eight.vercel.app` |
 | `ENFORCE_HTTPS` | `true` in production: redirect to HTTPS and send HSTS |
 | `RATE_LIMIT_PER_MINUTE` | mutating requests per IP per minute (solver endpoints: 20) |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | authentication requests per IP per minute, including reset-token checks |
@@ -207,7 +207,7 @@ All endpoints are under `/api`; the full schema is at `/api/docs`. Health and au
 ## Production notes
 
 - Set `ENVIRONMENT=production` and `ENFORCE_HTTPS=true` on the backend, and serve both apps over HTTPS.
-- Set `FRONTEND_URL` to the deployed frontend origin (CORS) and `VITE_SITE_URL` before `npm run build`.
+- Set `FRONTEND_URL=https://gridplan-eight.vercel.app` for backend CORS and password-reset links. Set `VITE_SITE_URL=https://gridplan-eight.vercel.app` before the frontend production build. For local development, override these with `http://localhost:5173`.
 - Run several API workers only if they share the same Turso database. Writes are serialised per process.
 
 ## Limitations

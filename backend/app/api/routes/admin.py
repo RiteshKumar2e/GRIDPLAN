@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from sqlalchemy import String, and_, func, literal, or_, select, union_all
+from sqlalchemy import String, and_, case, func, literal, or_, select, union_all
 from sqlalchemy.orm import Session, selectinload
 
 from app.api.routes.auth import _clear_session_cookie, _create_session, get_current_user
@@ -374,7 +374,13 @@ def _activity_page(
         ActivityLog.category.label("category"),
         ActivityLog.action.label("action"),
         ActivityLog.message.label("message"),
-        ActivityLog.entity_id.label("actor_user_id"),
+        case(
+            (and_(
+                ActivityLog.category == "auth",
+                ActivityLog.action.in_(("registered", "login", "admin_login")),
+            ), ActivityLog.entity_id),
+            else_=None,
+        ).label("actor_user_id"),
         ActivityLog.entity_id.label("entity_id"),
         literal("platform", type_=String(32)).label("source"),
     )
@@ -401,7 +407,6 @@ def _activity_page(
         conditions.append(or_(
             combined.c.actor_user_id == user_id,
             and_(combined.c.source == "admin", combined.c.entity_id == str(user_id)),
-            and_(combined.c.source == "platform", combined.c.entity_id == user_id),
         ))
     where = and_(*conditions) if conditions else True
     total = db.scalar(select(func.count()).select_from(combined).where(where)) or 0

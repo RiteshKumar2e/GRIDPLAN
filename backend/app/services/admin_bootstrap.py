@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import ConfigurationError, Settings
-from app.core.security import verify_password
+from app.core.security import is_valid_password_hash
 from app.database.base import now_local
 from app.models import AdminAuditEvent, User
 
@@ -14,7 +14,7 @@ def bootstrap_admin(db: Session, settings: Settings) -> bool:
     password_hash = settings.admin_password_hash.strip()
     if not password_hash:
         return False
-    if not verify_password("GRIDPLAN-admin-hash-validation", password_hash):
+    if not is_valid_password_hash(password_hash):
         raise ConfigurationError("ADMIN_PASSWORD_HASH is not a valid GRIDPLAN scrypt hash.")
 
     user = db.scalar(select(User).where(User.email == settings.admin_email))

@@ -20,6 +20,15 @@ const LoginPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default:
 const RegisterPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.RegisterPage })))
 const ForgotPasswordPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })))
+const AdminLoginPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminLoginPage })))
+const AdminProtected = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminProtected })))
+const AdminOverviewPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminOverviewPage })))
+const AdminUsersPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminUsersPage })))
+const AdminOrdersPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminOrdersPage })))
+const AdminMachinesPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminMachinesPage })))
+const AdminOptimizationPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminOptimizationPage })))
+const AdminActivityPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminActivityPage })))
+const AdminSettingsPage = lazy(() => import('./pages/AdminPages').then((m) => ({ default: m.AdminSettingsPage })))
 const OverviewPage = lazy(() => import('./pages/OverviewPage'))
 const OrdersPage = lazy(() => import('./pages/OrdersPage'))
 const MachinesPage = lazy(() => import('./pages/MachinesPage'))
@@ -71,6 +80,16 @@ export default function App() {
                 <Route path="register" element={bare(<RegisterPage />)} />
                 <Route path="forgot-password" element={bare(<ForgotPasswordPage />)} />
                 <Route path="reset-password" element={bare(<ResetPasswordPage />)} />
+                <Route path="admin/login" element={bare(<AdminLoginPage />)} />
+                <Route path="admin" element={page(<AdminProtected />)}>
+                  <Route index element={page(<AdminOverviewPage />)} />
+                  <Route path="users" element={page(<AdminUsersPage />)} />
+                  <Route path="production-orders" element={page(<AdminOrdersPage />)} />
+                  <Route path="machines" element={page(<AdminMachinesPage />)} />
+                  <Route path="optimization" element={page(<AdminOptimizationPage />)} />
+                  <Route path="activity" element={page(<AdminActivityPage />)} />
+                  <Route path="settings" element={page(<AdminSettingsPage />)} />
+                </Route>
                 <Route path="privacy" element={publicPage(<PrivacyPage />)} />
                 <Route path="terms" element={publicPage(<TermsPage />)} />
                 <Route element={<Workspace />}>

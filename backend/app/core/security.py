@@ -45,6 +45,23 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(dk, expected)
 
 
+def is_valid_password_hash(stored: str) -> bool:
+    try:
+        algo, n, r, p, salt_b64, dk_b64 = stored.split("$")
+        salt = base64.b64decode(salt_b64, validate=True)
+        digest = base64.b64decode(dk_b64, validate=True)
+        return (
+            algo == "scrypt"
+            and int(n) == SCRYPT_N
+            and int(r) == SCRYPT_R
+            and int(p) == SCRYPT_P
+            and len(salt) == 16
+            and len(digest) == SCRYPT_DKLEN
+        )
+    except (ValueError, TypeError):
+        return False
+
+
 # Hash of a random password: verifying against it keeps the timing of a login for an
 # unknown e-mail address close to that of a wrong password (no account enumeration).
 DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
