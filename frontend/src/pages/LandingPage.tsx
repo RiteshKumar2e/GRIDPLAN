@@ -5,6 +5,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
+import { Plus } from 'lucide-react'
 import { A11y, Autoplay, Keyboard, Pagination } from 'swiper/modules'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import 'swiper/css'
@@ -31,7 +33,7 @@ export default function LandingPage() {
         <Challenge />
         <Explore />
         <Resources />
-        <FinalCta />
+        <Faq />
       </div>
     </PublicLayout>
   )
@@ -684,6 +686,89 @@ function Resources() {
 }
 
 // ------------------------------------------------------------------ I. final CTA
+// ------------------------------------------------------------------ faq
+const FAQS: { q: string; a: string }[] = [
+  {
+    q: 'What does GRIDPLAN actually optimize?',
+    a: 'It decides when and on which machine each production order runs, so that energy-heavy work lands in cheaper tariff hours. Every schedule still meets order deadlines, machine capacity, maintenance windows and your plant’s power limit; cost is reduced only within those rules.',
+  },
+  {
+    q: 'What data do I need to get started?',
+    a: 'Three things: your machines (with their power draw), a time-of-day electricity tariff, and the production orders you want planned (duration, due date and eligible machines). A new workspace starts empty and a short checklist walks you through adding each.',
+  },
+  {
+    q: 'How does the optimizer work?',
+    a: 'GRIDPLAN builds a constraint model of your orders and solves it with Google OR-Tools CP-SAT. The planning horizon is split into time slots (30 minutes by default), and the solver searches for the lowest-cost feasible schedule within a time limit you can set.',
+  },
+  {
+    q: 'What happens when something changes on the floor?',
+    a: 'Log a machine breakdown and GRIDPLAN re-plans the remaining work, keeping jobs that have already started where they are. For an urgent order, a peak-price rise or tighter deadlines, run a what-if scenario and compare it with your current plan before committing.',
+  },
+  {
+    q: 'Is my plant data kept private?',
+    a: 'Yes. Each account has its own isolated workspace: machines, orders, tariffs and schedules are scoped to your account and are never visible to other users. Analytics only run if you accept them in the cookie banner.',
+  },
+]
+
+function Faq() {
+  const [open, setOpen] = useState<number | null>(0)
+  return (
+    <Section id="faq" label="Frequently asked questions" className="bg-grid">
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
+        <div data-reveal>
+          <SectionHeading eyebrow="FAQ" title="Questions plant teams ask first.">
+            <p>How GRIDPLAN plans production around electricity prices, and what it needs from you.</p>
+          </SectionHeading>
+          <div className="mt-8 hidden lg:block">
+            <CtaLink to="/how-it-works" variant="outline">See how it works</CtaLink>
+          </div>
+        </div>
+        <ul data-reveal className="divide-y divide-line rounded-[6px] border border-line bg-surface">
+          {FAQS.map(({ q, a }, i) => {
+            const isOpen = open === i
+            return (
+              <li key={q}>
+                <h3>
+                  <button
+                    type="button"
+                    id={`faq-q-${i}`}
+                    aria-expanded={isOpen}
+                    aria-controls={`faq-a-${i}`}
+                    onClick={() => setOpen(isOpen ? null : i)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold text-ink transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:px-6 sm:py-5 sm:text-base"
+                  >
+                    {q}
+                    <motion.span aria-hidden animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: 0.25 }}
+                      className={`flex size-8 shrink-0 items-center justify-center rounded-full border ${isOpen ? 'border-primary bg-primary text-ivory' : 'border-line-strong text-ink-2'}`}>
+                      <Plus className="size-4" />
+                    </motion.span>
+                  </button>
+                </h3>
+                <AnimatePresence initial={false}>
+                  {isOpen && (
+                    <motion.div
+                      id={`faq-a-${i}`}
+                      role="region"
+                      aria-labelledby={`faq-q-${i}`}
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <p className="px-5 pb-5 pr-14 text-sm leading-relaxed text-ink-2 sm:px-6 sm:pr-16">{a}</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </Section>
+  )
+}
+
 function FinalCta() {
   const { status } = useAuth()
   const signedIn = status === 'authenticated'
