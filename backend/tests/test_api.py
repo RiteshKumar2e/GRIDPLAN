@@ -345,3 +345,23 @@ def test_admin_sees_every_account_but_users_do_not(client, seeded, monkeypatch):
         assert client.get("/api/admin/production-orders").status_code == 403
     finally:
         get_settings.cache_clear()
+
+
+def test_demo_workspace_needs_no_signup_and_is_isolated(client, seeded):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    own = {o["id"] for o in client.get("/api/orders").json()}
+    with TestClient(create_app()) as visitor:
+        r = visitor.post("/api/auth/demo")
+        assert r.status_code == 201, r.text
+        assert r.json()["email"].endswith("@demo.gridplan.invalid")
+        # Signed in straight away, with the sample plant already loaded.
+        assert visitor.get("/api/auth/me").status_code == 200
+        orders = visitor.get("/api/orders").json()
+        assert orders and visitor.get("/api/machines").json()
+        assert visitor.get("/api/settings").json()["is_demo_data"] is True
+        # Its records belong to the demo account only.
+        assert not ({o["id"] for o in orders} & own)
+    assert {o["id"] for o in client.get("/api/orders").json()} == own

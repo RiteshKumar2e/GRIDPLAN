@@ -11,6 +11,8 @@ const SHOW_AFTER_MS = 10_000 // first appearance
 const REAPPEAR_AFTER_MS = 120_000 // after someone closes it
 const DISMISSED_KEY = 'gridplan.portfolio-promotion.dismissed-at' // sessionStorage: when it was last closed
 const VISITED_KEY = 'gridplan.portfolio-promotion.visited' // localStorage: portfolio link opened, never show again
+const DEMO_SELECTOR = 'figure, [role="radiogroup"], [role="tablist"], [role="tabpanel"], .industries-swiper'
+const DEMO_QUIET_MS = 8_000
 const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'])
 
 function isTyping(): boolean {
@@ -85,11 +87,25 @@ export function PortfolioPromotion() {
         setOpen(true)
       }
     }
+    // Never pop up over a demo someone is using: wait until they have left it alone for a while.
+    let lastDemoUse = 0
+    const onInteract = (e: Event) => {
+      if (e.target instanceof Element && e.target.closest(DEMO_SELECTOR)) lastDemoUse = now()
+    }
     document.addEventListener('visibilitychange', onVisibilityChange)
-    const timer = window.setInterval(tick, 1000)
+    document.addEventListener('pointerdown', onInteract, true)
+    document.addEventListener('pointermove', onInteract, { capture: true, passive: true })
+    document.addEventListener('keydown', onInteract, true)
+    const timer = window.setInterval(() => {
+      if (now() - lastDemoUse < DEMO_QUIET_MS) return
+      tick()
+    }, 1000)
     return () => {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
+      document.removeEventListener('pointerdown', onInteract, true)
+      document.removeEventListener('pointermove', onInteract, true)
+      document.removeEventListener('keydown', onInteract, true)
     }
   }, [open])
 
@@ -259,7 +275,7 @@ export function PortfolioPromotion() {
 
         <div className="relative flex items-start justify-between gap-3" data-promo-item>
           <div>
-            <p className="font-mono text-[10px] tracking-[0.12em] text-primary-2">Build by Ritesh Kumar</p>
+            <p className="font-mono text-[10px] tracking-[0.12em] text-primary-2">Built by Ritesh Kumar</p>
             <h2 className="mt-1 text-base font-semibold sm:text-lg leading-tight tracking-[-0.02em] text-ink">Check out my Portfolio</h2>
             </div>
           <button

@@ -1,7 +1,8 @@
 // Data behind the landing-page visuals.
 // The tariff is the "Industrial ToD Standard" profile shipped with the demo seed.
-// Schedules are small illustrative examples; their costs are computed here from
-// the same tariff, so every figure shown is internally consistent.
+// The schedule example is small and illustrative. Its baseline is produced by a stated
+// dispatch rule (BASELINE_RULE), its costs are computed here from the same tariff,
+// so every figure shown is internally consistent and reproducible.
 // Scenario figures come from GRIDPLAN's scenario simulator run on the fictional
 // demo plant; they are simulations, never customer results.
 
@@ -32,26 +33,58 @@ export interface Job {
   machine: string
   kw: number
   hours: number
-  /** Start hour in a typical energy-agnostic day-shift plan. */
+  /** Units produced by the order (identical in both plans). */
+  units: number
+  /** Earliest hour the order may start (material ready). */
+  release: number
+  /** Hour by which the order must be finished. */
+  deadline: number
+  /** Start hour in the baseline plan, computed by BASELINE_RULE below. */
   base: number
   /** Start hour in the energy-optimized plan. */
   opt: number
-  deadline: number
 }
-
-export const JOBS: Job[] = [
-  { id: 'ORD-1001', machine: 'P1', kw: 110, hours: 3, base: 8, opt: 2, deadline: 14 },
-  { id: 'ORD-1002', machine: 'P1', kw: 90, hours: 4, base: 12, opt: 12, deadline: 20 },
-  { id: 'ORD-1003', machine: 'P2', kw: 95, hours: 3, base: 9, opt: 6, deadline: 16 },
-  { id: 'ORD-1004', machine: 'P2', kw: 70, hours: 2, base: 18, opt: 22, deadline: 24 },
-  { id: 'ORD-1005', machine: 'C3', kw: 45, hours: 4, base: 7, opt: 12, deadline: 18 },
-  { id: 'ORD-1006', machine: 'C3', kw: 50, hours: 3, base: 17, opt: 5, deadline: 22 },
-  { id: 'ORD-1007', machine: 'F4', kw: 160, hours: 5, base: 9, opt: 0, deadline: 16 },
-  { id: 'ORD-1008', machine: 'F4', kw: 140, hours: 4, base: 15, opt: 12, deadline: 20 },
-]
 
 /** Planned maintenance blocks (machine, start hour, hours). */
 export const MAINTENANCE = [{ machine: 'C3', start: 2, hours: 3 }]
+
+export const BASELINE_RULE = 'Earliest due date first; each order starts as soon as it is released and its machine is free.'
+
+type JobInput = Omit<Job, 'base'>
+
+// Optimized starts are the minimum-cost schedule found by exhaustive search over every
+// whole-hour start on each machine, under the same release, deadline, maintenance and
+// no-overlap rules as the baseline; ties go to the earliest completion.
+const INPUT: JobInput[] = [
+  { id: 'ORD-1001', machine: 'P1', kw: 110, hours: 3, units: 240, release: 6, deadline: 14, opt: 6 },
+  { id: 'ORD-1002', machine: 'P1', kw: 90, hours: 4, units: 180, release: 8, deadline: 20, opt: 12 },
+  { id: 'ORD-1003', machine: 'P2', kw: 95, hours: 3, units: 200, release: 6, deadline: 16, opt: 6 },
+  { id: 'ORD-1004', machine: 'P2', kw: 70, hours: 2, units: 120, release: 12, deadline: 24, opt: 22 },
+  { id: 'ORD-1005', machine: 'C3', kw: 45, hours: 4, units: 60, release: 7, deadline: 18, opt: 12 },
+  { id: 'ORD-1006', machine: 'C3', kw: 50, hours: 3, units: 80, release: 0, deadline: 22, opt: 5 },
+  { id: 'ORD-1007', machine: 'F4', kw: 160, hours: 5, units: 40, release: 0, deadline: 16, opt: 0 },
+  { id: 'ORD-1008', machine: 'F4', kw: 140, hours: 4, units: 36, release: 8, deadline: 20, opt: 12 },
+]
+
+const blocked = (machine: string, start: number, hours: number) =>
+  MAINTENANCE.some((m) => m.machine === machine && start < m.start + m.hours && start + hours > m.start)
+
+/** The baseline is not hand-placed: it applies BASELINE_RULE to the same orders. */
+function dispatch(input: JobInput[]): Job[] {
+  const starts: Record<string, number> = {}
+  for (const machine of new Set(input.map((j) => j.machine))) {
+    let free = 0
+    for (const j of input.filter((x) => x.machine === machine).sort((x, y) => x.deadline - y.deadline)) {
+      let s = Math.max(free, j.release)
+      while (blocked(machine, s, j.hours)) s++
+      starts[j.id] = s
+      free = s + j.hours
+    }
+  }
+  return input.map((j) => ({ ...j, base: starts[j.id] }))
+}
+
+export const JOBS: Job[] = dispatch(INPUT)
 
 export const hourPrice = (h: number) => TARIFF[((h % 24) + 24) % 24].price
 export const hourPeriod = (h: number) => TARIFF[((h % 24) + 24) % 24].period
@@ -75,6 +108,16 @@ export function peakShare(mode: 'base' | 'opt') {
   }, 0)
   return (peak / total) * 100
 }
+
+/** Highest total site load in any hour (kW): what a maximum-demand charge is billed on. */
+export function peakDemand(mode: 'base' | 'opt') {
+  let max = 0
+  for (let h = 0; h < 24; h++) max = Math.max(max, JOBS.reduce((s, j) => s + (h >= j[mode] && h < j[mode] + j.hours ? j.kw : 0), 0))
+  return max
+}
+
+export const TOTAL_UNITS = JOBS.reduce((s, j) => s + j.units, 0)
+export const ordersOnTime = (mode: 'base' | 'opt') => JOBS.filter((j) => j[mode] >= j.release && j[mode] + j.hours <= j.deadline).length
 
 export const BASE_COST = planCost('base')
 export const OPT_COST = planCost('opt')
@@ -145,32 +188,35 @@ export const RESCHEDULE_EVENTS: RescheduleEvent[] = [
 export interface ScenarioMetric { label: string; unit: 'inr' | 'h' | 'pct'; current: number; scenario: number; better: 'lower' | 'higher' }
 export interface ScenarioResult { key: string; name: string; change: string; insight: string; metrics: ScenarioMetric[] }
 
-const m = (cost: [number, number], hours: [number, number], util: [number, number], onTime: [number, number]): ScenarioMetric[] => [
-  { label: 'Total energy cost', unit: 'inr', current: cost[0], scenario: cost[1], better: 'lower' },
-  { label: 'Completion time', unit: 'h', current: hours[0], scenario: hours[1], better: 'lower' },
-  { label: 'Machine utilization', unit: 'pct', current: util[0], scenario: util[1], better: 'higher' },
-  { label: 'Deadline compliance', unit: 'pct', current: onTime[0], scenario: onTime[1], better: 'higher' },
+/** The current plan is solved once and shared by every scenario, so its figures never drift. */
+export const CURRENT_PLAN = { cost: 34573.8, hours: 53.5, util: 20.28, onTime: 100 }
+
+const m = (cost: number, hours: number, util: number, onTime: number): ScenarioMetric[] => [
+  { label: 'Total energy cost', unit: 'inr', current: CURRENT_PLAN.cost, scenario: cost, better: 'lower' },
+  { label: 'Completion time', unit: 'h', current: CURRENT_PLAN.hours, scenario: hours, better: 'lower' },
+  { label: 'Machine utilization', unit: 'pct', current: CURRENT_PLAN.util, scenario: util, better: 'higher' },
+  { label: 'Deadline compliance', unit: 'pct', current: CURRENT_PLAN.onTime, scenario: onTime, better: 'higher' },
 ]
 
 export const SCENARIOS: ScenarioResult[] = [
   {
     key: 'peak', name: 'Peak prices +20 %', change: 'Every peak-period price rises by 20 %.',
     insight: 'Cost rises only 0.7 %: the optimized plan already keeps almost all work out of peak hours, so there is little left to reprice.',
-    metrics: m([34573.8, 34815.72], [54, 53.5], [20.28, 20.28], [100, 100]),
+    metrics: m(34815.72, 53.5, 20.28, 100),
   },
   {
     key: 'machine', name: 'Press 02 unavailable', change: 'One of two presses is out for the whole horizon.',
     insight: 'Cost falls only because one order can no longer be produced: deadline compliance drops to 92.3 %. A cheaper plan is not a better one here.',
-    metrics: m([34573.8, 32914.2], [53.5, 54], [20.28, 23.11], [100, 92.31]),
+    metrics: m(32914.2, 54, 23.11, 92.31),
   },
   {
     key: 'urgent', name: 'Urgent order added', change: 'A 300-unit critical press order due the same evening.',
     insight: 'Absorbing the order costs 10.2 % more energy, and all 14 orders still finish on time.',
-    metrics: m([34573.8, 38106.6], [54, 53.5], [20.28, 21.85], [100, 100]),
+    metrics: m(38106.6, 53.5, 21.85, 100),
   },
   {
     key: 'offpeak', name: 'Off-peak tariff −25 %', change: 'Night-time electricity becomes 25 % cheaper.',
     insight: 'Cost falls 18.0 %: work the optimizer already moved to off-peak hours benefits directly.',
-    metrics: m([34573.8, 28356.55], [53.5, 53.5], [20.28, 20.28], [100, 100]),
+    metrics: m(28356.55, 53.5, 20.28, 100),
   },
 ]

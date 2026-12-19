@@ -19,7 +19,7 @@ from app.core.security import (
 )
 from app.database.base import now_local
 from app.database.session import get_db
-from app.database.tenancy import set_owner
+from app.database.tenancy import bypass, set_owner
 from app.models import ActivityLog, AuthSession, PasswordResetToken, User
 from app.schemas.auth import (
     ForgotPasswordIn,
@@ -33,6 +33,7 @@ from app.schemas.auth import (
 )
 from app.services.mailer import send_password_reset
 from app.services.workspace import ensure_workspace
+from app.services import sample_plant
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 RESET_MESSAGE = "If an account exists for that email address, a password reset link has been sent."
@@ -132,6 +133,61 @@ def register(
     set_owner(db, user.id)
     ensure_workspace(db, user)
     db.add(ActivityLog(category="auth", action="registered", message="A user account was registered.", entity_id=user.id))
+    _create_session(db, user, request, response, settings, remember=False)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+DEMO_DOMAIN = "demo.gridplan.invalid"
+DEMO_TTL = timedelta(hours=24)
+
+
+def _purge_expired_demos(db: Session) -> None:
+    """Delete demo accounts (and everything they own) once they are older than DEMO_TTL."""
+    from app.models import (
+        Machine, MaintenanceWindow, OptimizationRun, Order, OrderDependency, Scenario, Schedule,
+        ScheduleAssignment, SiteSettings, TariffProfile, TariffRate,
+    )
+    cutoff = now_local() - DEMO_TTL
+    ids = list(db.scalars(select(User.id).where(User.email.like(f"%@{DEMO_DOMAIN}"), User.created_at < cutoff).limit(20)))
+    if not ids:
+        return
+    bypass(db)
+    for model in (ScheduleAssignment, Schedule, OptimizationRun, Scenario, OrderDependency, Order,
+                  MaintenanceWindow, Machine, TariffRate, TariffProfile, SiteSettings, ActivityLog):
+        db.execute(delete(model).where(model.owner_id.in_(ids)))
+    db.execute(delete(AuthSession).where(AuthSession.user_id.in_(ids)))
+    db.execute(delete(PasswordResetToken).where(PasswordResetToken.user_id.in_(ids)))
+    db.execute(delete(User).where(User.id.in_(ids)))
+    db.flush()
+
+
+@router.post("/demo", response_model=UserOut, status_code=201)
+def demo(request: Request, response: Response, db: Session = Depends(get_db), settings: Settings = Depends(get_settings)):
+    """Open a temporary workspace preloaded with the fictional sample plant, without signing up.
+
+    The account has a random e-mail address and an unusable password, so nobody can sign in to it
+    again once the session ends; it is deleted automatically after 24 hours.
+    """
+    _purge_expired_demos(db)
+    user = User(
+        email=f"demo-{new_token()[:12].lower()}@{DEMO_DOMAIN}",
+        full_name="Demo visitor",
+        company="Sample plant (demo)",
+        role="other",
+        password_hash=hash_password(new_token()),  # random and never shown: the account cannot be signed in to
+        terms_accepted_at=now_local(),
+        is_active=True,
+    )
+    db.add(user)
+    db.flush()
+    set_owner(db, user.id)
+    ensure_workspace(db, user)
+    db.add(ActivityLog(category="auth", action="demo_started", message="A demo workspace was opened.", entity_id=user.id))
+    db.flush()
+    sample_plant.load_dataset(db, user.id, now_local().date() + timedelta(days=1))  # commits
+    set_owner(db, user.id)
     _create_session(db, user, request, response, settings, remember=False)
     db.commit()
     db.refresh(user)

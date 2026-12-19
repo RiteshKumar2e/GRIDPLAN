@@ -2,7 +2,7 @@ import { gsap } from 'gsap'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { reducedMotion } from '../../animations/motion'
 import {
-  BASE_COST, JOBS, MACHINES, MAINTENANCE, OPT_COST, SAVING_PCT, TARIFF, inr, peakShare,
+  BASE_COST, JOBS, MACHINES, MAINTENANCE, OPT_COST, SAVING_PCT, TARIFF, TOTAL_UNITS, inr, ordersOnTime, peakDemand, peakShare,
   type Block, type Period, type RescheduleEvent,
 } from './data'
 import { useInView } from './primitives'
@@ -171,41 +171,50 @@ export function HeroSchedule() {
               return (
                 <g key={j.id} data-job={j.id} data-order={k}>
                   <rect x={x + 1} y={y} width={w} height={laneH - 16} rx="2" fill={BLOCK} />
-                  {w > 44 && (
-                    <text x={x + 7} y={y + (laneH - 16) / 2 + 3.5} fontFamily={MONO} fontSize="9.5" fill="#F7F2E9" pointerEvents="none">
-                      {j.id.replace('ORD-', '#')}
+                  {/* Every block is labelled: full number when it fits, last two digits on short blocks. */}
+                  {w > 18 && (
+                    <text x={x + (w > 44 ? 7 : 4)} y={y + (laneH - 16) / 2 + 3.5} fontFamily={MONO} fontSize={w > 44 ? 9.5 : 8.5} fill="#F7F2E9" pointerEvents="none">
+                      {w > 44 ? j.id.replace('ORD-', '#') : j.id.slice(-2)}
                     </text>
                   )}
-                  <title>{j.id}: {j.kw} kW for {j.hours} h, {hh(j[mode])}–{hh(j[mode] + j.hours)}</title>
+                  <title>{j.id}: {j.units} units, {j.kw} kW for {j.hours} h, {hh(j[mode])}–{hh(j[mode] + j.hours)} (released {hh(j.release)}, due {hh(j.deadline)})</title>
                 </g>
               )
             })}
           </svg>
         )}
       </div>
-      <div className="flex flex-col gap-3 border-t border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div role="radiogroup" aria-label="Plan shown" className="inline-flex self-start rounded-[4px] border border-line-strong p-0.5">
-          {(['base', 'opt'] as const).map((k) => (
-            <button key={k} role="radio" aria-checked={mode === k} onClick={() => { played.current = true; setMode(k) }}
-              className={`rounded-[3px] px-3 py-1.5 text-xs font-medium transition-colors ${mode === k ? 'bg-[#171717] text-white' : 'text-ink-2 hover:text-ink'}`}>
-              {k === 'base' ? 'Energy-agnostic plan' : 'Optimized plan'}
-            </button>
-          ))}
+      <div className="border-t border-line px-4 py-3 sm:px-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div role="radiogroup" aria-label="Plan shown" className="inline-flex self-start rounded-[4px] border border-line-strong p-0.5">
+            {(['base', 'opt'] as const).map((k) => (
+              <button key={k} role="radio" aria-checked={mode === k} onClick={() => { played.current = true; setMode(k) }}
+                className={`rounded-[3px] px-3 py-1.5 text-xs font-medium transition-colors ${mode === k ? 'bg-[#171717] text-white' : 'text-ink-2 hover:text-ink'}`}>
+                {k === 'base' ? 'Baseline plan' : 'Optimized plan'}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] leading-snug text-ink-2 sm:max-w-[16rem] sm:text-right">
+            <span className="font-medium text-ink">Baseline rule:</span> earliest due date first, each order starts as soon as it is released.
+          </p>
         </div>
-        <dl className="flex gap-6 text-right" aria-live="polite">
-          <div>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">Energy cost</dt>
-            <dd className="num text-base font-semibold text-ink">{inr(cost)}</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">Peak share</dt>
-            <dd className="num text-base font-semibold text-ink">{peakShare(mode).toFixed(0)} %</dd>
-          </div>
-          <div>
-            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">vs. agnostic</dt>
-            <dd className={`num text-base font-semibold ${mode === 'opt' ? 'text-success' : 'text-ink-2'}`}>{mode === 'opt' ? `−${SAVING_PCT.toFixed(0)} %` : '—'}</dd>
-          </div>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4" aria-live="polite">
+          {[
+            { k: 'Energy cost', v: inr(cost) },
+            { k: 'Cost per unit', v: `₹${(cost / TOTAL_UNITS).toFixed(2)}` },
+            { k: 'Peak demand', v: `${peakDemand(mode)} kW` },
+            { k: 'vs. baseline', v: mode === 'opt' ? `−${SAVING_PCT.toFixed(1)} %` : '—', good: mode === 'opt' },
+          ].map(({ k, v, good }) => (
+            <div key={k}>
+              <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">{k}</dt>
+              <dd className={`num text-base font-semibold ${good ? 'text-success' : 'text-ink'}`}>{v}</dd>
+            </div>
+          ))}
         </dl>
+        <p className="mt-2 border-t border-dashed border-line pt-2 text-[11px] text-ink-2">
+          Same output in both plans: <span className="num font-medium text-ink">{ordersOnTime(mode)}/{JOBS.length}</span> orders on time,{' '}
+          <span className="num font-medium text-ink">{TOTAL_UNITS.toLocaleString('en-IN')}</span> units. Peak-hour share of cost: <span className="num font-medium text-ink">{peakShare(mode).toFixed(0)} %</span>.
+        </p>
       </div>
     </figure>
   )
@@ -315,7 +324,7 @@ export function CompareSchedules() {
                 {[0, 6, 12, 18].map((h) => <text key={h} x={left + h * pw} y={22} fontFamily={MONO} fontSize="9.5" fill="#E6D5D9">{hh(h)}</text>)}
               </svg>
             </div>
-            <MiniGantt mode="base" width={width} title="Energy-agnostic plan" cost={BASE_COST} share={peakShare('base')} />
+            <MiniGantt mode="base" width={width} title="Baseline plan" cost={BASE_COST} share={peakShare('base')} />
             <MiniGantt mode="opt" width={width} title="Optimized plan" cost={OPT_COST} share={peakShare('opt')} emphasis />
           </>
         )}

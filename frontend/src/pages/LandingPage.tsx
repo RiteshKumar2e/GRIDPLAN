@@ -13,7 +13,7 @@ import 'swiper/css'
 import 'swiper/css/pagination'
 import { reducedMotion } from '../animations/motion'
 import { AutomotiveArt, EnergyArt, FabricationArt, MachineryArt, SteelArt } from '../components/landing/IndustryArt'
-import { BASE_COST, OPT_COST, PEAK_RATIO, RESCHEDULE_EVENTS, SAVING_PCT, SCENARIOS, inr, type ScenarioMetric } from '../components/landing/data'
+import { BASELINE_RULE, BASE_COST, OPT_COST, TOTAL_UNITS, PEAK_RATIO, RESCHEDULE_EVENTS, SAVING_PCT, SCENARIOS, inr, type ScenarioMetric } from '../components/landing/data'
 import { CtaLink, DEMO_HREF, Eyebrow, Section, SectionHeading, useScrollReveal } from '../components/landing/primitives'
 import { CompareSchedules, HeroSchedule, RescheduleCompare, TariffDay } from '../components/landing/ScheduleViz'
 import { API_DOCS_URL, PublicLayout } from '../components/layout/PublicChrome'
@@ -183,7 +183,7 @@ function Hero() {
         <div data-reveal data-promo-anchor className="min-w-0">
           <HeroSchedule />
           <p className="mt-3 text-xs text-ink-2">
-            Eight orders on four machines under a time-of-day tariff. Toggle to compare an energy-agnostic plan with the optimized one.
+            Eight orders on four machines under a time-of-day tariff. Toggle to compare a rule-based baseline (earliest due date, as soon as released) with the optimized plan.
           </p>
         </div>
       </div>
@@ -304,8 +304,8 @@ function Platform() {
               <p className="num mt-1 text-lg font-semibold text-ink">{inr(OPT_COST)}</p>
             </div>
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">vs. agnostic plan</p>
-              <p className="num mt-1 text-lg font-semibold text-success">−{SAVING_PCT.toFixed(0)} %</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-ink-2">vs. baseline plan</p>
+              <p className="num mt-1 text-lg font-semibold text-success">−{SAVING_PCT.toFixed(1)} %</p>
             </div>
           </div>
         </div>
@@ -421,8 +421,9 @@ function Engine() {
             </div>
             <CompareSchedules />
             <p className="mt-5 border-t border-ivory/10 pt-4 text-sm text-[#E6D5D9]">
-              Moving the furnace and press runs out of peak hours lowers this example from <span className="num font-semibold text-ivory">{inr(BASE_COST)}</span> to{' '}
-              <span className="num font-semibold text-ivory">{inr(OPT_COST)}</span>, with every deadline still met.
+              Moving press, CNC and furnace runs out of peak hours lowers this example from <span className="num font-semibold text-ivory">{inr(BASE_COST)}</span> to{' '}
+              <span className="num font-semibold text-ivory">{inr(OPT_COST)}</span>, with every deadline met and the same {TOTAL_UNITS.toLocaleString('en-IN')} units produced.
+              The baseline is not hand-placed: it follows a stated rule, {BASELINE_RULE.charAt(0).toLowerCase() + BASELINE_RULE.slice(1)}
             </p>
           </div>
         </div>
@@ -702,7 +703,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'What happens when something changes on the floor?',
-    a: 'Log a machine breakdown and GRIDPLAN re-plans the remaining work, keeping jobs that have already started where they are. For an urgent order, a peak-price rise or tighter deadlines, run a what-if scenario and compare it with your current plan before committing.',
+    a: 'Use rescheduling. Record what happened (a machine breakdown, an urgent order, a changed deadline or a new tariff) and GRIDPLAN re-plans the remaining work, keeping finished and running jobs where they are. If you want to see the effect before changing anything, run the same change as a what-if scenario first.',
   },
   {
     q: 'Is my plant data kept private?',
