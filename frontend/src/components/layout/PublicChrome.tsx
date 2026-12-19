@@ -11,7 +11,7 @@ import { useAuth } from '../../store/auth'
 import { Logo } from '../common/Logo'
 import { CtaLink } from '../landing/primitives'
 import { ConsentBanner } from './ConsentBanner'
-import { DeveloperCredit } from './DeveloperCredit'
+import { DeveloperCredit, SocialIcons } from './DeveloperCredit'
 import { SUPPORT_EMAIL } from './Footer'
 
 export const SITE_NAV = [
@@ -143,7 +143,7 @@ export function PublicNav() {
 }
 
 function FooterLink({ to, children }: { to: string; children: ReactNode }) {
-  const cls = 'inline-flex min-h-11 items-center text-sm text-[#E6D5D9] transition-colors hover:text-ivory hover:underline underline-offset-4 md:min-h-8'
+  const cls = 'inline-flex min-h-10 items-center text-sm text-[#E6D5D9] transition-colors hover:text-ivory hover:underline underline-offset-4 md:min-h-8'
   if (/^(https?:|mailto:)/.test(to)) {
     const ext = to.startsWith('http')
     return <a href={to} className={cls} {...(ext ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{children}{ext && <span className="sr-only"> (opens in a new tab)</span>}</a>
@@ -170,42 +170,39 @@ export function PublicFooter() {
         ...(SUPPORT_EMAIL ? [{ label: 'Contact', to: `mailto:${SUPPORT_EMAIL}` }] : []),
       ],
     },
-    {
-      title: 'Account',
-      links: [
-        { label: 'Sign In', to: '/login' },
-        { label: 'Create Account', to: '/register' },
-      ],
-    },
   ]
   return (
     <footer className="bg-primary-deep text-ivory">
-      <div className="mx-auto grid max-w-[1200px] gap-12 px-5 py-16 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)]">
-        <div className="max-w-sm">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-6 pb-10 pt-14 sm:px-8 sm:py-16 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,2fr)] lg:gap-12">
+        {/* Brand block: centred on phones, left-aligned beside the links on desktop. */}
+        <div className="flex flex-col items-center text-center lg:max-w-sm lg:items-start lg:text-left">
           <Logo tone="dark" className="h-8 w-auto" to="/" label="GRIDPLAN home" animate={false} />
-          <p className="mt-5 text-sm leading-relaxed text-[#E6D5D9]">
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#D9B4BE]">Energy-aware scheduling</p>
+          <p className="mt-5 max-w-xs text-sm leading-relaxed text-[#E6D5D9] sm:max-w-sm">
             Industrial production scheduling and energy optimization, designed to balance operational constraints with changing electricity tariffs.
           </p>
+          <SocialIcons tone="dark" className="mt-5 lg:-ml-2.5" />
         </div>
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
+        {/* Two link groups, side by side at every size. */}
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-ivory/10 pt-8 lg:border-t-0 lg:pt-0">
           {cols.map((c) => (
             <div key={c.title}>
-              <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-[#D9B4BE]">{c.title}</h2>
-              <ul className="mt-4 space-y-2.5">
+              <h2 className="text-sm font-semibold text-ivory sm:font-mono sm:text-xs sm:font-normal sm:uppercase sm:tracking-[0.14em] sm:text-[#D9B4BE]">{c.title}</h2>
+              <ul className="mt-3 space-y-0.5 sm:mt-4 sm:space-y-1.5">
                 {c.links.map((l) => <li key={l.label}><FooterLink to={l.to}>{l.label}</FooterLink></li>)}
               </ul>
             </div>
           ))}
-        </div>
+        </nav>
       </div>
       <div className="border-t border-ivory/10">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-5 text-xs text-[#E6D5D9] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>© 2026 GRIDPLAN. All rights reserved.</p>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <NavLink to="/privacy" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 md:min-h-8">Privacy Policy</NavLink>
-            <NavLink to="/terms" className="inline-flex min-h-11 items-center hover:text-ivory hover:underline underline-offset-4 md:min-h-8">Terms of Service</NavLink>
-            <DeveloperCredit tone="dark" />
+        <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-1 px-6 py-5 text-center text-xs text-[#E6D5D9] sm:flex-row sm:justify-between sm:gap-3 sm:px-8 sm:text-left">
+          <div className="flex items-center gap-x-5">
+            <NavLink to="/privacy" className="inline-flex min-h-10 items-center hover:text-ivory hover:underline underline-offset-4 md:min-h-8">Privacy Policy</NavLink>
+            <NavLink to="/terms" className="inline-flex min-h-10 items-center hover:text-ivory hover:underline underline-offset-4 md:min-h-8">Terms of Service</NavLink>
           </div>
+          <p className="sm:order-first">© 2026 GRIDPLAN. All rights reserved.</p>
+          <DeveloperCredit tone="dark" icons={false} />
         </div>
       </div>
     </footer>

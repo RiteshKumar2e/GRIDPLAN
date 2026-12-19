@@ -26,17 +26,24 @@ const socialLinks: { label: string; href: string; Icon: ComponentType<BrandMarkP
 ]
 
 /** Compact attribution with direct social links; the credit itself is not interactive. */
-export function DeveloperCredit({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
-  const iconTone = tone === 'dark'
-    ? 'text-[#E6D5D9] hover:bg-ivory/10 hover:text-ivory'
-    : 'text-ink-2 hover:bg-cream hover:text-ink'
-
+export function DeveloperCredit({ tone = 'light', icons = true }: { tone?: 'light' | 'dark'; icons?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2.5">
       <span className={tone === 'dark' ? 'text-[#E6D5D9]' : 'text-ink-2'}>
         Built by <span className="font-medium">Ritesh Kumar</span>
       </span>
-      <nav aria-label="Ritesh Kumar social links" className="flex items-center gap-1">
+      {icons && <SocialIcons tone={tone} />}
+    </div>
+  )
+}
+
+/** Ritesh Kumar's LinkedIn, GitHub and email as icon buttons. */
+export function SocialIcons({ tone = 'light', className = '' }: { tone?: 'light' | 'dark'; className?: string }) {
+  const iconTone = tone === 'dark'
+    ? 'text-[#E6D5D9] hover:bg-ivory/10 hover:text-ivory'
+    : 'text-ink-2 hover:bg-cream hover:text-ink'
+  return (
+      <nav aria-label="Ritesh Kumar social links" className={`flex items-center gap-1 ${className}`}>
         {socialLinks.map(({ label, href, Icon }) => {
           const external = href.startsWith('https://')
           return (
@@ -58,6 +65,5 @@ export function DeveloperCredit({ tone = 'light' }: { tone?: 'light' | 'dark' })
           )
         })}
       </nav>
-    </div>
   )
 }
