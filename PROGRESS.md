@@ -44,7 +44,7 @@ This file records what has been built so far, what is half-done and what is stil
   - `python -m scripts.init_db` creates the schema.
   - `python -m scripts.check_db` checks the connection.
   - `python -m scripts.seed` loads the demo data.
-- **Tests:** 48 passed (35 unit tests that need no database, and 13 API tests against a separate test database).
+- **Tests:** Last run: 36 passed, 15 skipped. API integration tests are skipped unless a separate `TEST_TURSO_DATABASE_URL` is configured.
 
 ### Your Turso database
 - Schema created on `gridplan-…turso.io`.

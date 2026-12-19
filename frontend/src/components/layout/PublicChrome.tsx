@@ -7,7 +7,7 @@ import { API_BASE_URL } from '../../services/http'
 import { trackPageView } from '../../services/analytics'
 import { useAuth } from '../../store/auth'
 import { Logo } from '../common/Logo'
-import { CtaLink, DEMO_HREF } from '../landing/primitives'
+import { CtaLink } from '../landing/primitives'
 import { ConsentBanner } from './ConsentBanner'
 import { DeveloperCredit } from './DeveloperCredit'
 import { SUPPORT_EMAIL } from './Footer'
@@ -137,7 +137,6 @@ export function PublicFooter() {
       title: 'Resources',
       links: [
         { label: 'Solutions', to: '/#solutions' },
-        { label: 'API documentation', to: API_DOCS_URL },
         ...(SUPPORT_EMAIL ? [{ label: 'Contact', to: `mailto:${SUPPORT_EMAIL}` }] : []),
       ],
     },
@@ -146,7 +145,6 @@ export function PublicFooter() {
       links: [
         { label: 'Sign In', to: '/login' },
         { label: 'Create Account', to: '/register' },
-        ...(SUPPORT_EMAIL ? [{ label: 'Request a Demo', to: DEMO_HREF }] : []),
       ],
     },
   ]

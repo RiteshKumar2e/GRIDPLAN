@@ -98,7 +98,7 @@ Fill in `backend/.env`:
 | `ENFORCE_HTTPS` | `true` in production: redirect to HTTPS and send HSTS |
 | `RATE_LIMIT_PER_MINUTE` | mutating requests per IP per minute (solver endpoints: 20) |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | authentication requests per IP per minute, including reset-token checks |
-| `SESSION_COOKIE_NAME`, `COOKIE_SAMESITE` | HttpOnly session cookie name and SameSite policy |
+| `SESSION_COOKIE_NAME`, `COOKIE_SAMESITE`, `COOKIE_SECURE` | HttpOnly cookie name, SameSite policy, and optional Secure override |
 | `SESSION_HOURS`, `REMEMBER_DAYS` | session expiry for ordinary and remembered sign-ins |
 | `PASSWORD_RESET_MINUTES` | single-use reset-link lifetime |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_STARTTLS` | optional SMTP delivery for password reset |
@@ -187,7 +187,7 @@ pytest -q
 
 ## API overview
 
-All endpoints are under `/api`; the full schema is at `/api/docs`.
+All endpoints are under `/api`; the full schema is at `/api/docs`. Health and auth routes are public as appropriate; all planning/data routes require a valid session cookie.
 
 | Area | Endpoints |
 |---|---|

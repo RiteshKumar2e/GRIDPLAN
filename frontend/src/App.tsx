@@ -4,6 +4,7 @@ import { RequireAuth } from './components/auth/RequireAuth'
 import { LoadingBlock } from './components/common/ui'
 import { AppShell } from './components/layout/AppShell'
 import { PublicLayout } from './components/layout/PublicChrome'
+import { PortfolioPromotion } from './components/layout/PortfolioPromotion'
 import { AuthProvider } from './store/auth'
 import { ConsentProvider } from './store/consent'
 import { PlantProvider } from './store/plant'
@@ -54,6 +55,8 @@ export default function App() {
       <ToastProvider>
         <ConsentProvider>
           <AuthProvider>
+            <>
+            <PortfolioPromotion />
             <Routes>
               <Route index element={bare(<LandingPage />)} />
               <Route path="login" element={bare(<LoginPage />)} />
@@ -76,6 +79,7 @@ export default function App() {
               </Route>
               <Route path="*" element={publicPage(<NotFoundPage />)} />
             </Routes>
+            </>
           </AuthProvider>
         </ConsentProvider>
       </ToastProvider>
