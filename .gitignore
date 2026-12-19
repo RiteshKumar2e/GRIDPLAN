@@ -44,3 +44,7 @@ Thumbs.db
 
 # Graphify output
 graphify-out/
+
+# Presentation decks (kept local, not in the repository)
+*.pptx
+*.ppt
