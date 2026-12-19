@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CheckCircle2, MailCheck, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, MailCheck, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -113,6 +113,12 @@ const registerSchema = z
   .refine((v) => v.password.toLowerCase() !== v.email.trim().toLowerCase(), { path: ['password'], message: 'Do not use your email address as the password' })
 type RegisterValues = z.input<typeof registerSchema>
 
+const REGISTER_STEPS = [
+  { label: 'Organization', fields: ['company', 'role'] as const },
+  { label: 'Your details', fields: ['full_name', 'email'] as const },
+  { label: 'Account security', fields: ['password', 'confirm', 'accept_terms'] as const },
+] as const
+
 export function RegisterPage() {
   usePageMeta('Create account', 'Create a GRIDPLAN account to plan production schedules around electricity tariffs.')
   const { register: signUp, status } = useAuth()
@@ -121,12 +127,26 @@ export function RegisterPage() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const [error, setError] = useState<string | null>(null)
-  const { register, handleSubmit, watch, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
+  const [step, setStep] = useState(0)
+  const { register, handleSubmit, watch, trigger, setError: setFieldError, formState: { errors, isSubmitting } } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     mode: 'onTouched',
     defaultValues: { full_name: '', email: '', company: '', role: undefined, password: '', confirm: '', accept_terms: false },
   })
   const pw = watch('password') ?? ''
+  const advance = async () => {
+    const fields = REGISTER_STEPS[step].fields
+    if (await trigger([...fields], { shouldFocus: true })) {
+      setStep((current) => Math.min(current + 1, REGISTER_STEPS.length - 1))
+      setError(null)
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+  const goBack = () => {
+    setStep((current) => Math.max(current - 1, 0))
+    setError(null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   if (status === 'authenticated') return <Navigate to={next} replace />
 
@@ -142,12 +162,18 @@ export function RegisterPage() {
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
         setFieldError('email', { message: 'An account with this email already exists. Sign in instead.' })
+        setStep(1)
         return
       }
       if (e instanceof ApiError) {
         const fe = e.fieldErrors
         Object.entries(fe).forEach(([k, m]) => setFieldError(k as keyof RegisterValues, { message: m }))
-        if (Object.keys(fe).length) return
+        if (Object.keys(fe).length) {
+          const invalidField = Object.keys(fe)[0]
+          setStep(invalidField === 'company' || invalidField === 'role' ? 0
+            : invalidField === 'full_name' || invalidField === 'email' ? 1 : 2)
+          return
+        }
       }
       setError(authError(e, 'Could not create the account. Try again.'))
     }
@@ -160,42 +186,76 @@ export function RegisterPage() {
       footer={<>Already have an account? <Link to="/login" className={LinkCls}>Sign in</Link></>}
     >
       <form onSubmit={onSubmit} noValidate className="space-y-5">
-        {error && <AuthAlert tone="error">{error}</AuthAlert>}
-        <AuthField label="Full name" autoComplete="name" autoFocus {...register('full_name')} error={errors.full_name?.message} />
-        <AuthField label="Work email" type="email" autoComplete="email" inputMode="email" {...register('email')} error={errors.email?.message} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <AuthField label="Company name" autoComplete="organization" {...register('company')} error={errors.company?.message} />
-          <div>
-            <label htmlFor="role" className="mb-1.5 block text-sm font-medium text-ink">Role</label>
-            <select
-              id="role"
-              {...register('role')}
-              aria-invalid={!!errors.role}
-              defaultValue=""
-              className={`h-11 w-full rounded-[4px] border bg-surface px-3 text-[15px] text-ink outline-none focus:border-primary-2 focus:ring-2 focus:ring-primary-2/15 ${errors.role ? 'border-error' : 'border-line-strong'}`}
-            >
-              <option value="" disabled>Choose…</option>
-              {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-            </select>
-            {errors.role && <p role="alert" className="mt-1.5 text-xs text-error">{errors.role.message}</p>}
+        <div aria-label="Registration progress">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <p className="text-sm font-medium text-ink">Step {step + 1} of {REGISTER_STEPS.length} — {REGISTER_STEPS[step].label}</p>
+            <p className="font-mono text-xs text-ink-2">{String(step + 1).padStart(2, '0')} / 03</p>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5" aria-hidden="true">
+            {REGISTER_STEPS.map((item, index) => (
+              <span key={item.label} className={`h-1 rounded-full transition-colors ${index <= step ? 'bg-primary' : 'bg-line-strong'}`} />
+            ))}
           </div>
         </div>
-        <div>
-          <PasswordField label="Password" autoComplete="new-password" {...register('password')} error={errors.password?.message} />
-          <StrengthMeter password={pw} />
+        {error && <AuthAlert tone="error">{error}</AuthAlert>}
+        {step === 0 && (
+          <div className="space-y-5">
+            <AuthField label="Company name" autoComplete="organization" autoFocus {...register('company')} error={errors.company?.message} />
+            <div>
+              <label htmlFor="role" className="mb-1.5 block text-sm font-medium text-ink">Your role</label>
+              <select
+                id="role"
+                {...register('role')}
+                aria-invalid={!!errors.role}
+                defaultValue=""
+                className={`h-11 w-full rounded-[4px] border bg-surface px-3 text-[15px] text-ink outline-none focus:border-primary-2 focus:ring-2 focus:ring-primary-2/15 ${errors.role ? 'border-error' : 'border-line-strong'}`}
+              >
+                <option value="" disabled>Choose your role…</option>
+                {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+              </select>
+              {errors.role && <p role="alert" className="mt-1.5 text-xs text-error">{errors.role.message}</p>}
+            </div>
+          </div>
+        )}
+        {step === 1 && (
+          <div className="space-y-5">
+            <AuthField label="Full name" autoComplete="name" autoFocus {...register('full_name')} error={errors.full_name?.message} />
+            <AuthField label="Work email" type="email" autoComplete="email" inputMode="email" {...register('email')} error={errors.email?.message} />
+          </div>
+        )}
+        {step === 2 && (
+          <div className="space-y-5">
+            <div>
+              <PasswordField label="Password" autoComplete="new-password" autoFocus {...register('password')} error={errors.password?.message} />
+              <StrengthMeter password={pw} />
+            </div>
+            <PasswordField label="Confirm password" autoComplete="new-password" {...register('confirm')} error={errors.confirm?.message} />
+            <div>
+              <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-ink">
+                <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" aria-invalid={!!errors.accept_terms} {...register('accept_terms')} />
+                <span>
+                  I agree to the <Link to="/terms" target="_blank" rel="noopener" className={LinkCls}>Terms of Service</Link> and{' '}
+                  <Link to="/privacy" target="_blank" rel="noopener" className={LinkCls}>Privacy Policy</Link>.
+                </span>
+              </label>
+              {errors.accept_terms && <p role="alert" className="mt-1.5 text-xs text-error">{errors.accept_terms.message}</p>}
+            </div>
+          </div>
+        )}
+        <div className="flex gap-3">
+          {step > 0 && (
+            <button type="button" onClick={goBack} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-cream">
+              <ArrowLeft className="size-4" aria-hidden />Back
+            </button>
+          )}
+          {step < REGISTER_STEPS.length - 1 ? (
+            <button type="button" onClick={() => void advance()} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[4px] bg-primary px-4 text-sm font-medium text-ivory transition-colors hover:bg-primary-deep">
+              Continue<ArrowRight className="size-4" aria-hidden />
+            </button>
+          ) : (
+            <div className="flex-1"><SubmitButton loading={isSubmitting} loadingText="Creating account…">Create account</SubmitButton></div>
+          )}
         </div>
-        <PasswordField label="Confirm password" autoComplete="new-password" {...register('confirm')} error={errors.confirm?.message} />
-        <div>
-          <label className="flex cursor-pointer items-start gap-2.5 text-sm leading-relaxed text-ink">
-            <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-primary" aria-invalid={!!errors.accept_terms} {...register('accept_terms')} />
-            <span>
-              I agree to the <Link to="/terms" target="_blank" rel="noopener" className={LinkCls}>Terms of Service</Link> and{' '}
-              <Link to="/privacy" target="_blank" rel="noopener" className={LinkCls}>Privacy Policy</Link>.
-            </span>
-          </label>
-          {errors.accept_terms && <p role="alert" className="mt-1.5 text-xs text-error">{errors.accept_terms.message}</p>}
-        </div>
-        <SubmitButton loading={isSubmitting} loadingText="Creating account…">Create account</SubmitButton>
       </form>
     </AuthLayout>
   )

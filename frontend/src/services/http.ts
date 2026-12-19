@@ -58,7 +58,8 @@ http.interceptors.response.use(
   (r) => r,
   (err: AxiosError<ApiErrorBody>) => {
     if (err.response) {
-      if (err.response.status === 401 && !String(err.config?.url ?? '').startsWith('/auth/')) {
+      const requestUrl = String(err.config?.url ?? '')
+      if (err.response.status === 401 && !requestUrl.startsWith('/auth/') && !requestUrl.startsWith('/admin/auth/')) {
         window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
       }
       const body = err.response.data

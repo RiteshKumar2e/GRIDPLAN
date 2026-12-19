@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom'
 import { reducedMotion } from '../../animations/motion'
 import { useAuth } from '../../store/auth'
 
-const SHOW_AFTER_MS = 105_000
+const SHOW_AFTER_MS = 60_000
 const IDLE_BEFORE_SHOW_MS = 8_000
 const SESSION_KEY = 'gridplan.portfolio-promotion.v1'
 const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password'])

@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import auth, catalog, planning
+from app.api.routes import admin, auth, catalog, planning
 from app.api.routes.auth import get_current_user
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
@@ -55,6 +55,8 @@ def create_app() -> FastAPI:
 
     api = APIRouter(prefix="/api")
     api.include_router(auth.router)
+    api.include_router(admin.auth_router)
+    api.include_router(admin.router)
     api.include_router(planning.health)
     for router in (catalog.orders, catalog.machines, catalog.tariffs, catalog.settings, planning.schedules,
                    planning.optimization, planning.rescheduling, planning.scenarios, planning.dashboard,

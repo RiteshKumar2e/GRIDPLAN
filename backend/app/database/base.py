@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import DateTime
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-SCHEMA_VERSION = 2  # v2: users, auth_sessions, password_reset_tokens
+SCHEMA_VERSION = 3  # v3: administrator access and audit events
 
 
 def now_local() -> datetime:

@@ -9,20 +9,28 @@ import argparse
 import sys
 
 from sqlalchemy import inspect
+from sqlalchemy.orm import Session
 
 from app.core.config import ConfigurationError, get_settings
 from app.database.base import SCHEMA_VERSION, Base
 from app.database.session import build_engine
 from app.models import SchemaMeta  # noqa: F401  (imports register all tables)
+from app.services.admin_bootstrap import bootstrap_admin
 
 
 def init_schema(engine, drop: bool = False) -> list[str]:
     if drop:
         Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
-    from sqlalchemy.orm import Session
+    inspector = inspect(engine)
+    if "users" in inspector.get_table_names() and "is_admin" not in {
+        column["name"] for column in inspector.get_columns("users")
+    }:
+        with engine.begin() as conn:
+            conn.exec_driver_sql("ALTER TABLE users ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT 0")
 
     with Session(engine) as s:
+        bootstrap_admin(s, get_settings())
         s.merge(SchemaMeta(key="schema_version", value=str(SCHEMA_VERSION)))
         s.commit()
     return sorted(inspect(engine).get_table_names())

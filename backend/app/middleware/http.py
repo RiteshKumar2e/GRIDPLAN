@@ -69,7 +69,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next) -> Response:
         if request.method == "OPTIONS":
             return await call_next(request)
-        auth_request = request.url.path.startswith("/api/auth/")
+        auth_request = request.url.path.startswith(("/api/auth/", "/api/admin/auth/"))
         if auth_request:
             if self.auth_per_minute <= 0:
                 return await call_next(request)

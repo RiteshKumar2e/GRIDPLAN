@@ -19,7 +19,7 @@ from app.core.security import (
 )
 from app.database.base import now_local
 from app.database.session import get_db
-from app.models import AuthSession, PasswordResetToken, User
+from app.models import ActivityLog, AuthSession, PasswordResetToken, User
 from app.schemas.auth import (
     ForgotPasswordIn,
     LoginIn,
@@ -124,6 +124,7 @@ def register(
     )
     db.add(user)
     db.flush()
+    db.add(ActivityLog(category="auth", action="registered", message="A user account was registered.", entity_id=user.id))
     _create_session(db, user, request, response, settings, remember=False)
     db.commit()
     db.refresh(user)
@@ -144,6 +145,7 @@ def login(
     if not user or not user.is_active or not valid_password:
         raise NotAuthenticated("Email or password is incorrect.")
     user.last_login_at = now_local()
+    db.add(ActivityLog(category="auth", action="login", message="A user signed in.", entity_id=user.id))
     _create_session(db, user, request, response, settings, remember=data.remember)
     db.commit()
     db.refresh(user)

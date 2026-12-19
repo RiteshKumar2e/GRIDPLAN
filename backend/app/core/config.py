@@ -69,6 +69,8 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None  # default: on when ENFORCE_HTTPS or ENVIRONMENT=production
     cookie_samesite: str = Field(default="lax", pattern="^(lax|strict|none)$")
     password_reset_minutes: int = 30
+    admin_email: str = "riteshgridplan@gmail.com"
+    admin_password_hash: str = ""
     # Outgoing e-mail for password resets (SMTP). Without SMTP_HOST, reset links are only
     # written to the server log in development; other environments refuse to issue them.
     smtp_host: str = ""
@@ -82,6 +84,12 @@ class Settings(BaseSettings):
     @classmethod
     def _strip_slash(cls, v: str) -> str:
         return v.rstrip("/")
+
+    @field_validator("admin_email")
+    @classmethod
+    def _normalise_admin_email(cls, v: str) -> str:
+        from app.core.security import normalise_email
+        return normalise_email(v)
 
     @model_validator(mode="after")
     def _check_database(self) -> "Settings":

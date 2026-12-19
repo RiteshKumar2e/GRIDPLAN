@@ -26,6 +26,17 @@ import type {
   RegisterInput,
   User,
 } from '../types/api'
+import type {
+  AdminActivity,
+  AdminDashboard,
+  AdminIdentity,
+  AdminMachine,
+  AdminOrder,
+  AdminPage,
+  AdminRun,
+  AdminSettings,
+  AdminUser,
+} from '../types/admin'
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
 
@@ -47,6 +58,31 @@ export const api = {
     forgotPassword: (email: string) => data(http.post<{ message: string }>('/auth/forgot-password', { email })),
     checkResetToken: (token: string) => data(http.get<{ valid: boolean; email_hint: string | null }>('/auth/reset-password', { params: { token } })),
     resetPassword: (token: string, password: string) => data(http.post<{ message: string }>('/auth/reset-password', { token, password })),
+  },
+
+  admin: {
+    auth: {
+      me: () => data(http.get<AdminIdentity>('/admin/auth/me')),
+      login: (email: string, password: string) => data(http.post<AdminIdentity>('/admin/auth/login', { email, password })),
+      logout: () => http.post('/admin/auth/logout'),
+    },
+    dashboard: () => data(http.get<AdminDashboard>('/admin/dashboard')),
+    users: (params: { q?: string; role?: string; status?: string; page?: number; page_size?: number } = {}) =>
+      data(http.get<AdminPage<AdminUser>>('/admin/users', { params })),
+    user: (id: number) => data(http.get<AdminUser>(`/admin/users/${id}`)),
+    userActivity: (id: number, params: { page?: number; page_size?: number } = {}) =>
+      data(http.get<AdminPage<AdminActivity>>(`/admin/users/${id}/activity`, { params })),
+    updateUser: (id: number, body: { role?: AdminUser['role']; is_active?: boolean }) =>
+      data(http.patch<AdminUser>(`/admin/users/${id}`, body)),
+    productionOrders: (params: { q?: string; status?: string; page?: number; page_size?: number } = {}) =>
+      data(http.get<AdminPage<AdminOrder>>('/admin/production-orders', { params })),
+    machines: (params: { q?: string; status?: string } = {}) =>
+      data(http.get<AdminMachine[]>('/admin/machines', { params })),
+    optimization: (params: { page?: number; page_size?: number; status?: string } = {}) =>
+      data(http.get<AdminPage<AdminRun>>('/admin/optimization', { params })),
+    activity: (params: { q?: string; page?: number; page_size?: number } = {}) =>
+      data(http.get<AdminPage<AdminActivity>>('/admin/activity', { params })),
+    settings: () => data(http.get<AdminSettings>('/admin/settings')),
   },
 
   health: () => data(http.get<Health>('/health')),
