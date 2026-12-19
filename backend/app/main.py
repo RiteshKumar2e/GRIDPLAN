@@ -3,14 +3,15 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import catalog, planning
+from app.api.routes import auth, catalog, planning
 from app.core.config import get_settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 from app.middleware.http import RateLimitMiddleware, RequestContextMiddleware, SecurityHeadersMiddleware
+from app.api.routes.auth import get_current_user
 
 log = get_logger("gridplan")
 
@@ -36,12 +37,16 @@ def create_app() -> FastAPI:
     )
     register_exception_handlers(app)
 
-    app.add_middleware(RateLimitMiddleware, per_minute=settings.rate_limit_per_minute)
+    app.add_middleware(
+        RateLimitMiddleware,
+        per_minute=settings.rate_limit_per_minute,
+        auth_per_minute=settings.auth_rate_limit_per_minute,
+    )
     app.add_middleware(SecurityHeadersMiddleware, enforce_https=settings.enforce_https)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=False,
+        allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "X-Request-ID"],
         expose_headers=["X-Request-ID", "Content-Disposition"],
@@ -49,11 +54,12 @@ def create_app() -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
 
     api = APIRouter(prefix="/api")
+    api.include_router(auth.router)
     api.include_router(planning.health)
     for router in (catalog.orders, catalog.machines, catalog.tariffs, catalog.settings, planning.schedules,
                    planning.optimization, planning.rescheduling, planning.scenarios, planning.dashboard,
                    planning.reports):
-        api.include_router(router)
+        api.include_router(router, dependencies=[Depends(get_current_user)])
     app.include_router(api)
     return app
 

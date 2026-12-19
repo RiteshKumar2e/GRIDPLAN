@@ -57,22 +57,32 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
     HEAVY_PREFIXES = ("/api/optimization/run", "/api/rescheduling/run", "/api/scenarios")
 
-    def __init__(self, app, per_minute: int = 240, heavy_per_minute: int = 20):
+    def __init__(self, app, per_minute: int = 240, heavy_per_minute: int = 20, auth_per_minute: int = 10):
         super().__init__(app)
         self.per_minute = per_minute
         self.heavy_per_minute = heavy_per_minute
-        self.hits: dict[tuple[str, bool], deque] = defaultdict(deque)
+        self.auth_per_minute = auth_per_minute
+        self.hits: dict[tuple[str, str], deque] = defaultdict(deque)
         self.lock = threading.Lock()
 
     async def dispatch(self, request: Request, call_next) -> Response:
-        if request.method in ("GET", "HEAD", "OPTIONS") or self.per_minute <= 0:
+        if request.method == "OPTIONS":
             return await call_next(request)
+        auth_request = request.url.path.startswith("/api/auth/")
+        if auth_request:
+            if self.auth_per_minute <= 0:
+                return await call_next(request)
+            bucket = "auth"
+            limit = self.auth_per_minute
+        else:
+            if request.method in ("GET", "HEAD") or self.per_minute <= 0:
+                return await call_next(request)
+            bucket = "heavy" if request.url.path.startswith(self.HEAVY_PREFIXES) else "general"
+            limit = self.heavy_per_minute if bucket == "heavy" else self.per_minute
         ip = request.client.host if request.client else "unknown"
-        heavy = request.url.path.startswith(self.HEAVY_PREFIXES)
-        limit = self.heavy_per_minute if heavy else self.per_minute
         now = time.monotonic()
         with self.lock:
-            q = self.hits[(ip, heavy)]
+            q = self.hits[(ip, bucket)]
             while q and now - q[0] > 60:
                 q.popleft()
             if len(q) >= limit:
