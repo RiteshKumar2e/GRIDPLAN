@@ -181,6 +181,7 @@ def solve(
     only_job_ids: set[int] | None = None,
     workers: int = 8,
     explain_infeasibility: bool = True,
+    warm_start: bool = True,
 ) -> SolveResult:
     """Solve the scheduling problem.
 
@@ -325,10 +326,35 @@ def solve(
         obj = sum(completion_terms) + sum(big_m * w * (1 - s) for w, s in penalty_terms)
     model.Minimize(obj)
 
+    # Warm start: the as-soon-as-possible schedule (price-blind, usually solved in well under a
+    # second) is handed to the cost search as a hint.  The search then starts from a complete,
+    # valid schedule, so a run that hits its time limit still schedules every order it can
+    # instead of stopping at the empty "leave everything unscheduled" solution.
+    budget = float(time_limit_s)
+    if objective == "energy" and warm_start and jobs:
+        t_seed = time.perf_counter()
+        seed = solve(problem, objective="completion", allow_partial=allow_partial,
+                     time_limit_s=max(0.5, min(2.0, budget / 5)), mandatory_job_ids=mandatory_job_ids,
+                     only_job_ids=only_job_ids, workers=workers, explain_infeasibility=False, warm_start=False)
+        budget = max(1.0, budget - (time.perf_counter() - t_seed))
+        if seed.has_solution:
+            placed = {p.job_id: p for p in seed.placements if not p.fixed}
+            for job in jobs:
+                pl = placed.get(job.id)
+                model.AddHint(sched[job.id], 1 if pl else 0)
+                for mid, x, s, _d, _p in options[job.id]:
+                    on = pl is not None and pl.machine_id == mid
+                    model.AddHint(x, 1 if on else 0)
+                    if on:
+                        model.AddHint(s, pl.start_slot)
+
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = float(time_limit_s)
+    solver.parameters.max_time_in_seconds = budget
     solver.parameters.num_search_workers = workers
     solver.parameters.random_seed = 7
+    # Presolve probing costs seconds on these Element-heavy models and rarely pays off: without it
+    # the demo plant (12 orders, 144 slots) is proven optimal in about a third of the time.
+    solver.parameters.cp_model_probing_level = 0
     status = solver.Solve(model)
     result.status = STATUS_NAMES.get(status, "unknown")
 
@@ -339,8 +365,9 @@ def solve(
     # not finish, the phase-one solution is kept unchanged.
     if objective == "energy" and status == cp_model.OPTIMAL and completion_terms:
         best = int(round(solver.ObjectiveValue()))
-        remaining = max(0.0, float(time_limit_s) - solver.WallTime())
+        remaining = max(0.0, budget - solver.WallTime())
         if remaining >= 0.5:
+            model.ClearHints()
             for v in list(start_v.values()) + list(end_v.values()) + list(sched.values()):
                 model.AddHint(v, solver.Value(v))
             model.Add(obj == best)
@@ -349,6 +376,7 @@ def solve(
             tie.parameters.max_time_in_seconds = min(remaining, max(1.0, float(time_limit_s) * 0.25))
             tie.parameters.num_search_workers = workers
             tie.parameters.random_seed = 7
+            tie.parameters.cp_model_probing_level = 0
             tie_status = tie.Solve(model)
             if tie_status in (cp_model.OPTIMAL, cp_model.FEASIBLE):
                 solver = tie  # same cost, earliest completion found
