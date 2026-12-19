@@ -1,3 +1,4 @@
+import { DemoButton } from '../components/landing/primitives'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ArrowRight, CheckCircle2, MailCheck, TriangleAlert } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -89,6 +90,10 @@ export function LoginPage() {
         </label>
         <SubmitButton loading={isSubmitting} loadingText="Signing in…">Sign in</SubmitButton>
       </form>
+      <div className="mt-6 border-t border-line pt-5 text-center">
+        <p className="mb-3 text-sm text-ink-2">Just evaluating? Open a sample plant without signing up.</p>
+        <DemoButton variant="outline" className="w-full" />
+      </div>
     </AuthLayout>
   )
 }

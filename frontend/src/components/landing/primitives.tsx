@@ -110,7 +110,7 @@ export function DemoButton({ variant = 'dark', className = '', label = 'Try the 
     }
   }
   return (
-    <span className="inline-flex flex-col">
+    <span className={`inline-flex flex-col ${className.includes('w-full') ? 'w-full' : ''}`}>
       <button type="button" onClick={start} disabled={busy} className={cls} aria-describedby={error ? 'demo-error' : undefined}>
         {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FlaskConical className="size-4" aria-hidden />}
         {busy ? 'Preparing demo plant…' : label}
