@@ -5,6 +5,10 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { A11y, Autoplay, Keyboard, Pagination } from 'swiper/modules'
+import { Swiper, SwiperSlide } from 'swiper/react'
+import 'swiper/css'
+import 'swiper/css/pagination'
 import { reducedMotion } from '../animations/motion'
 import { AutomotiveArt, EnergyArt, FabricationArt, MachineryArt, SteelArt } from '../components/landing/IndustryArt'
 import { BASE_COST, OPT_COST, PEAK_RATIO, RESCHEDULE_EVENTS, SAVING_PCT, SCENARIOS, inr, type ScenarioMetric } from '../components/landing/data'
@@ -610,18 +614,34 @@ function Industries() {
       <SectionHeading eyebrow="Solutions" title="Built for plants where energy is a production input.">
         <p>GRIDPLAN fits manufacturing environments with flexible start times, significant electrical load and time-of-day pricing.</p>
       </SectionHeading>
-      <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-        {INDUSTRIES.map(({ t, d, load, Art }, k) => (
-          <li key={t} data-reveal className={`flex flex-col overflow-hidden rounded-[6px] border border-line bg-ivory ${k < 3 ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
-            <div className="border-b border-line bg-cream/60 px-6 py-5"><Art /></div>
-            <div className="flex flex-1 flex-col p-6">
-              <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-primary-2">{load}</p>
-              <h3 className="mt-2 text-lg font-semibold text-ink">{t}</h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{d}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {/* Swiper carousel: drag, swipe, arrow keys or the dots; autoplay pauses on hover and for reduced motion. */}
+      <div data-reveal className="industries-swiper mt-12">
+        <Swiper
+          modules={[A11y, Autoplay, Keyboard, Pagination]}
+          spaceBetween={16}
+          slidesPerView={1.1}
+          breakpoints={{ 640: { slidesPerView: 2.1 }, 1024: { slidesPerView: 3 } }}
+          grabCursor
+          keyboard={{ enabled: true }}
+          pagination={{ clickable: true }}
+          autoplay={reducedMotion() ? false : { delay: 4200, disableOnInteraction: false, pauseOnMouseEnter: true }}
+          a11y={{ enabled: true }}
+          className="!pb-10"
+        >
+          {INDUSTRIES.map(({ t, d, load, Art }) => (
+            <SwiperSlide key={t} className="!h-auto">
+              <article className="flex h-full flex-col overflow-hidden rounded-[6px] border border-line bg-ivory transition-shadow duration-300 hover:shadow-[0_18px_40px_-24px_rgba(69,19,35,0.45)]">
+                <div className="border-b border-line bg-cream/60 px-6 py-5"><Art /></div>
+                <div className="flex flex-1 flex-col p-6">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-primary-2">{load}</p>
+                  <h3 className="mt-2 text-lg font-semibold text-ink">{t}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{d}</p>
+                </div>
+              </article>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      </div>
     </Section>
   )
 }

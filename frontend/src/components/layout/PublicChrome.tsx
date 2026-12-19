@@ -2,6 +2,8 @@ import { gsap } from 'gsap'
 import { Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { MotionConfig, motion } from 'motion/react'
+import { useSmoothScroll } from '../../hooks/useSmoothScroll'
 import { reducedMotion } from '../../animations/motion'
 import { API_BASE_URL } from '../../services/http'
 import { trackPageView } from '../../services/analytics'
@@ -213,15 +215,28 @@ export function PublicFooter() {
 /** Public page frame: nav, content, footer, consent banner, page-view tracking. */
 export function PublicLayout({ children, footer = false }: { children: ReactNode; footer?: boolean }) {
   const { pathname } = useLocation()
+  useSmoothScroll()
   useEffect(() => {
     trackPageView(pathname)
   }, [pathname])
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-dvh flex-col bg-ivory">
       <PublicNav />
-      <main id="content" className="flex-1">{children}</main>
+      {/* Motion page transition: each public page rises in as you move between nav items. */}
+      <motion.main
+        id="content"
+        key={pathname}
+        className="flex-1"
+        initial={{ opacity: 0, y: 14, filter: 'blur(4px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {children}
+      </motion.main>
       {footer && <PublicFooter />}
       <ConsentBanner />
     </div>
+    </MotionConfig>
   )
 }

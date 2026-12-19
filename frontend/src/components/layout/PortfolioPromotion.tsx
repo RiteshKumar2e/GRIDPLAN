@@ -1,32 +1,45 @@
 import { gsap } from 'gsap'
 import { ArrowUpRight, Layers, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { reducedMotion } from '../../animations/motion'
 
-const SHOW_AFTER_MS = 10_000
-const SESSION_KEY = 'gridplan.portfolio-promotion.v2'
+// three.js + React Three Fiber load only when the card actually opens.
+const PromoScene = lazy(() => import('./PromoScene'))
+
+const SHOW_AFTER_MS = 10_000 // first appearance
+const REAPPEAR_AFTER_MS = 120_000 // after someone closes it
+const DISMISSED_KEY = 'gridplan.portfolio-promotion.dismissed-at' // sessionStorage: when it was last closed
+const VISITED_KEY = 'gridplan.portfolio-promotion.visited' // localStorage: portfolio link opened, never show again
 const AUTH_PATHS = new Set(['/login', '/register', '/forgot-password', '/reset-password', '/admin/login'])
 
-function hasActiveForm(): boolean {
+function isTyping(): boolean {
   const active = document.activeElement
-  return active instanceof HTMLElement && Boolean(active.closest('form, input, textarea, select, [contenteditable="true"]'))
+  return active instanceof HTMLElement && Boolean(active.closest('input, textarea, select, [contenteditable="true"]'))
 }
 
-function wasShownThisSession(): boolean {
+function read(store: 'local' | 'session', key: string): string | null {
   try {
-    return window.sessionStorage.getItem(SESSION_KEY) !== null
+    return (store === 'local' ? window.localStorage : window.sessionStorage).getItem(key)
   } catch {
-    return false
+    return null
   }
 }
 
-function markShownThisSession(): void {
+function write(store: 'local' | 'session', key: string, value: string): void {
   try {
-    window.sessionStorage.setItem(SESSION_KEY, 'shown')
+    ;(store === 'local' ? window.localStorage : window.sessionStorage).setItem(key, value)
   } catch {
-    // The in-memory guard still prevents another display while this page is mounted.
+    // Storage blocked: the in-memory state still governs this page view.
   }
+}
+
+/** How long to wait before the next appearance, or null when it must never appear again. */
+function nextDelay(): number | null {
+  if (read('local', VISITED_KEY)) return null
+  const dismissedAt = Number(read('session', DISMISSED_KEY))
+  if (!dismissedAt) return SHOW_AFTER_MS
+  return Math.max(SHOW_AFTER_MS, dismissedAt + REAPPEAR_AFTER_MS - Date.now())
 }
 
 /** A delayed, non-modal portfolio invitation; it never takes focus or interrupts auth forms. */
@@ -41,7 +54,6 @@ export function PortfolioPromotion() {
   const edge = useRef<HTMLDivElement>(null)
   const elapsed = useRef(0)
   const lastTick = useRef(0)
-  const shown = useRef(false)
   const animation = useRef<gsap.core.Timeline | null>(null)
   const closing = useRef(false)
 
@@ -50,49 +62,36 @@ export function PortfolioPromotion() {
     eligible.current = !AUTH_PATHS.has(pathname)
   }, [pathname])
 
+  // Schedule the next appearance whenever the card is closed (and once on mount).
   useEffect(() => {
-    if (wasShownThisSession()) {
-      shown.current = true
-      return
-    }
-
+    if (open) return
+    const delay = nextDelay()
+    if (delay === null) return
+    closing.current = false
+    elapsed.current = 0
     const now = () => performance.now()
     lastTick.current = now()
-    let timer: number | undefined
-    // Time spent in a hidden tab does not count towards the delay.
+    // Time spent in a hidden tab or on the sign-in screens does not count.
     const onVisibilityChange = () => {
       lastTick.current = now()
     }
-    const stopTracking = () => {
-      if (timer !== undefined) window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', onVisibilityChange)
-    }
-
     const tick = () => {
       const current = now()
       const visible = document.visibilityState === 'visible'
       if (visible && eligible.current) elapsed.current += current - lastTick.current
       lastTick.current = current
-
       const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
-      if (
-        !shown.current &&
-        visible &&
-        eligible.current &&
-        elapsed.current >= SHOW_AFTER_MS &&
-        !hasActiveForm() &&
-        !dialogOpen
-      ) {
-        shown.current = true
+      if (visible && eligible.current && elapsed.current >= delay && !isTyping() && !dialogOpen && !read('local', VISITED_KEY)) {
         setOpen(true)
-        stopTracking()
       }
     }
-
     document.addEventListener('visibilitychange', onVisibilityChange)
-    timer = window.setInterval(tick, 1000)
-    return stopTracking
-  }, [])
+    const timer = window.setInterval(tick, 1000)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -180,10 +179,21 @@ export function PortfolioPromotion() {
     }
   }, [open])
 
+  /** Closed with the X: come back after REAPPEAR_AFTER_MS. */
   const dismiss = () => {
+    write('session', DISMISSED_KEY, String(Date.now()))
+    hide()
+  }
+
+  /** Portfolio opened: never show it again on this browser. */
+  const visited = () => {
+    write('local', VISITED_KEY, String(Date.now()))
+    hide()
+  }
+
+  const hide = () => {
     if (closing.current) return
     closing.current = true
-    markShownThisSession()
     animation.current?.kill()
     if (reducedMotion() || !panel.current) {
       setOpen(false)
@@ -262,21 +272,15 @@ export function PortfolioPromotion() {
           </button>
         </div>
 
-        <div aria-hidden data-promo-item className="relative mt-4 flex h-[74px] items-center gap-3 overflow-hidden rounded-md bg-primary-deep px-3 text-ivory">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-ivory/20 bg-ivory/10">
-            <Layers className="size-5 text-[#E3C5CE]" />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="h-1.5 w-3/5 rounded-full bg-ivory/70" />
-            <div className="h-1 w-full rounded-full bg-ivory/25" />
-            <div className="h-1 w-4/5 rounded-full bg-ivory/25" />
-          </div>
-          <div className="flex h-10 items-end gap-1 rounded-sm border border-ivory/15 bg-black/10 px-2 py-1.5">
-            <span className="h-3 w-1.5 rounded-t-sm bg-[#D9A9B6]" />
-            <span className="h-5 w-1.5 rounded-t-sm bg-[#EDD9D2]" />
-            <span className="h-4 w-1.5 rounded-t-sm bg-[#C78296]" />
-            <span className="h-7 w-1.5 rounded-t-sm bg-ivory" />
-          </div>
+        <div aria-hidden data-promo-item className="relative mt-4 h-[96px] overflow-hidden rounded-md bg-primary-deep">
+          {reducedMotion() ? (
+            <StaticPreview />
+          ) : (
+            <Suspense fallback={<StaticPreview />}>
+              <PromoScene />
+            </Suspense>
+          )}
+          <span className="pointer-events-none absolute bottom-2 left-3 font-mono text-[9px] tracking-[0.14em] text-ivory/70">MOVE YOUR CURSOR</span>
         </div>
 
         <div className="relative mt-4 flex items-center justify-between gap-3" data-promo-item>
@@ -284,6 +288,8 @@ export function PortfolioPromotion() {
             href="https://riteshkr.info/"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={visited}
+            onAuxClick={visited}
             onPointerEnter={() => animateArrow(true)}
             onPointerLeave={() => animateArrow(false)}
             onFocus={() => animateArrow(true)}
@@ -304,6 +310,27 @@ export function PortfolioPromotion() {
         </div>
       </div>
       </aside>
+    </div>
+  )
+}
+
+function StaticPreview() {
+  return (
+    <div className="relative flex h-full items-center gap-3 overflow-hidden rounded-md bg-primary-deep px-3 text-ivory">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-ivory/20 bg-ivory/10">
+        <Layers className="size-5 text-[#E3C5CE]" />
+      </div>
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="h-1.5 w-3/5 rounded-full bg-ivory/70" />
+        <div className="h-1 w-full rounded-full bg-ivory/25" />
+        <div className="h-1 w-4/5 rounded-full bg-ivory/25" />
+      </div>
+      <div className="flex h-10 items-end gap-1 rounded-sm border border-ivory/15 bg-black/10 px-2 py-1.5">
+        <span className="h-3 w-1.5 rounded-t-sm bg-[#D9A9B6]" />
+        <span className="h-5 w-1.5 rounded-t-sm bg-[#EDD9D2]" />
+        <span className="h-4 w-1.5 rounded-t-sm bg-[#C78296]" />
+        <span className="h-7 w-1.5 rounded-t-sm bg-ivory" />
+      </div>
     </div>
   )
 }
