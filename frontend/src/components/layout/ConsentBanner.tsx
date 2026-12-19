@@ -6,7 +6,7 @@ import { useConsent } from '../../store/consent'
 import { Button } from '../common/ui'
 
 /**
- * Privacy notice / consent banner. GRIDPLAN uses no cookies; it stores interface
+ * Privacy notice / consent banner. GRIDPLAN sets only a strictly necessary sign-in cookie; it stores interface
  * preferences locally. Optional analytics (if configured) load only on opt-in.
  */
 export function ConsentBanner() {
@@ -28,7 +28,7 @@ export function ConsentBanner() {
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <p className="flex-1 text-sm text-ink-2">
-          <strong className="font-semibold text-ink">Your privacy.</strong> GRIDPLAN sets no cookies. It keeps interface
+          <strong className="font-semibold text-ink">Your privacy.</strong> GRIDPLAN sets one strictly necessary cookie only when you sign in, and keeps interface
           preferences in your browser&rsquo;s local storage
           {analyticsAvailable
             ? ' and can measure page views with cookie-less, aggregate analytics if you allow it.'

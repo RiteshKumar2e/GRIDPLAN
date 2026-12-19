@@ -9,6 +9,7 @@ import { usePlant } from '../../store/plant'
 import { Logo } from '../common/Logo'
 import { HealthIndicator } from '../navigation/HealthIndicator'
 import { NavList, Sidebar } from '../navigation/Sidebar'
+import { UserMenu } from '../navigation/UserMenu'
 import { ConsentBanner } from './ConsentBanner'
 import { Footer } from './Footer'
 
@@ -69,7 +70,7 @@ export function AppShell() {
             <div className="flex-1 overflow-y-auto px-2.5 py-3">
               <NavList onNavigate={() => setMenuOpen(false)} />
             </div>
-            <div className="border-t border-ivory/10 p-2.5"><HealthIndicator /></div>
+            <div className="border-t border-ivory/10 p-2.5"><UserMenu /><HealthIndicator /></div>
           </div>
         </div>
       )}

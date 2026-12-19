@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /** Public, indexable routes. Application pages behind them are listed too, as they have no auth wall. */
-const ROUTES = ['/', '/orders', '/machines', '/tariffs', '/schedule', '/optimization', '/rescheduling',
+const ROUTES = ['/', '/overview', '/orders', '/machines', '/tariffs', '/schedule', '/optimization', '/rescheduling',
   '/scenarios', '/reports', '/settings', '/privacy', '/terms']
 
 /** Emits robots.txt and sitemap.xml with absolute URLs for the configured site origin. */

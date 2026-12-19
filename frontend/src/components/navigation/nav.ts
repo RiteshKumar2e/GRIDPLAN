@@ -26,7 +26,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Plan',
     items: [
-      { to: '/', label: 'Overview', icon: LayoutGrid },
+      { to: '/overview', label: 'Overview', icon: LayoutGrid },
       { to: '/schedule', label: 'Production schedule', icon: ChartGantt },
     ],
   },

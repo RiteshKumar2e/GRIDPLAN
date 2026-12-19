@@ -471,3 +471,24 @@ export interface Health {
 export interface ApiErrorBody {
   error: { code: string; message: string; details: unknown; request_id: string | null }
 }
+
+export type AccountRole = 'production_manager' | 'operations_manager' | 'planner' | 'other'
+
+export interface User {
+  id: number
+  email: string
+  full_name: string
+  company: string
+  role: AccountRole
+  created_at: string
+  last_login_at: string | null
+}
+
+export interface RegisterInput {
+  full_name: string
+  email: string
+  company: string
+  role: AccountRole
+  password: string
+  accept_terms: boolean
+}

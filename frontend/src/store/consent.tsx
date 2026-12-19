@@ -3,7 +3,7 @@ import { useLocalStorage } from '../hooks/useUi'
 import { analyticsConfigured, loadAnalytics } from '../services/analytics'
 
 /**
- * Privacy consent. GRIDPLAN sets no cookies. It keeps interface preferences in
+ * Privacy consent. GRIDPLAN sets only a strictly necessary sign-in cookie. It keeps interface preferences in
  * localStorage (strictly necessary) and loads optional, cookie-less analytics
  * only when an analytics domain is configured AND the user opts in.
  */

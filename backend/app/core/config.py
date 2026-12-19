@@ -61,6 +61,22 @@ class Settings(BaseSettings):
     # Optional hardening switches (see README > Security).
     enforce_https: bool = False
     rate_limit_per_minute: int = 240
+    # Authentication
+    auth_rate_limit_per_minute: int = 10
+    session_cookie_name: str = "gridplan_session"
+    session_hours: int = 12
+    remember_days: int = 30
+    cookie_secure: bool | None = None  # default: on when ENFORCE_HTTPS or ENVIRONMENT=production
+    cookie_samesite: str = Field(default="lax", pattern="^(lax|strict|none)$")
+    password_reset_minutes: int = 30
+    # Outgoing e-mail for password resets (SMTP). Without SMTP_HOST, reset links are only
+    # written to the server log in development; other environments refuse to issue them.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True
 
     @field_validator("frontend_url")
     @classmethod
@@ -77,6 +93,16 @@ class Settings(BaseSettings):
                 "Create one with: turso db tokens create <database-name>"
             )
         return self
+
+    @property
+    def secure_cookies(self) -> bool:
+        if self.cookie_secure is not None:
+            return self.cookie_secure
+        return self.enforce_https or self.environment == "production"
+
+    @property
+    def smtp_configured(self) -> bool:
+        return bool(self.smtp_host.strip() and self.smtp_from.strip())
 
     @property
     def cors_origins(self) -> list[str]:

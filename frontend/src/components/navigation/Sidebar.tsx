@@ -2,6 +2,7 @@ import { gsap } from 'gsap'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
+import { UserMenu } from './UserMenu'
 import { reducedMotion } from '../../animations/motion'
 import { Logo } from '../common/Logo'
 import { NAV } from './nav'
@@ -76,6 +77,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         <NavList collapsed={collapsed} />
       </div>
       <div className="flex flex-col gap-1 border-t border-ivory/10 p-2.5">
+        <UserMenu collapsed={collapsed} />
         <HealthIndicator collapsed={collapsed} />
         <button
           onClick={onToggle}

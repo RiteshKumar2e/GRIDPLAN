@@ -1,12 +1,20 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { RequireAuth } from './components/auth/RequireAuth'
 import { LoadingBlock } from './components/common/ui'
 import { AppShell } from './components/layout/AppShell'
+import { PublicLayout } from './components/layout/PublicChrome'
+import { AuthProvider } from './store/auth'
 import { ConsentProvider } from './store/consent'
 import { PlantProvider } from './store/plant'
 import { ToastProvider } from './store/toast'
 
 // Route-level code splitting keeps the first load small.
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const LoginPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.LoginPage })))
+const RegisterPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.RegisterPage })))
+const ForgotPasswordPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })))
+const ResetPasswordPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })))
 const OverviewPage = lazy(() => import('./pages/OverviewPage'))
 const OrdersPage = lazy(() => import('./pages/OrdersPage'))
 const MachinesPage = lazy(() => import('./pages/MachinesPage'))
@@ -22,16 +30,40 @@ const TermsPage = lazy(() => import('./pages/LegalPages').then((m) => ({ default
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 const page = (el: ReactNode) => <Suspense fallback={<div className="panel p-6"><LoadingBlock rows={6} /></div>}>{el}</Suspense>
+const bare = (el: ReactNode) => <Suspense fallback={<div className="min-h-dvh bg-ivory" />}>{el}</Suspense>
+const publicPage = (el: ReactNode) => (
+  <PublicLayout>
+    <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8 sm:py-16">{page(el)}</div>
+  </PublicLayout>
+)
+
+/** The planning workspace: signed-in users only, with plant settings loaded once. */
+function Workspace() {
+  return (
+    <RequireAuth>
+      <PlantProvider>
+        <AppShell />
+      </PlantProvider>
+    </RequireAuth>
+  )
+}
 
 export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
         <ConsentProvider>
-          <PlantProvider>
+          <AuthProvider>
             <Routes>
-              <Route element={<AppShell />}>
-                <Route index element={page(<OverviewPage />)} />
+              <Route index element={bare(<LandingPage />)} />
+              <Route path="login" element={bare(<LoginPage />)} />
+              <Route path="register" element={bare(<RegisterPage />)} />
+              <Route path="forgot-password" element={bare(<ForgotPasswordPage />)} />
+              <Route path="reset-password" element={bare(<ResetPasswordPage />)} />
+              <Route path="privacy" element={publicPage(<PrivacyPage />)} />
+              <Route path="terms" element={publicPage(<TermsPage />)} />
+              <Route element={<Workspace />}>
+                <Route path="overview" element={page(<OverviewPage />)} />
                 <Route path="orders" element={page(<OrdersPage />)} />
                 <Route path="machines" element={page(<MachinesPage />)} />
                 <Route path="tariffs" element={page(<TariffsPage />)} />
@@ -41,12 +73,10 @@ export default function App() {
                 <Route path="scenarios" element={page(<ScenariosPage />)} />
                 <Route path="reports" element={page(<ReportsPage />)} />
                 <Route path="settings" element={page(<SettingsPage />)} />
-                <Route path="privacy" element={page(<PrivacyPage />)} />
-                <Route path="terms" element={page(<TermsPage />)} />
-                <Route path="*" element={page(<NotFoundPage />)} />
               </Route>
+              <Route path="*" element={publicPage(<NotFoundPage />)} />
             </Routes>
-          </PlantProvider>
+          </AuthProvider>
         </ConsentProvider>
       </ToastProvider>
     </BrowserRouter>

@@ -3,7 +3,13 @@ import type { ApiErrorBody } from '../types/api'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
 
-export const http = axios.create({ baseURL, timeout: 150_000 })
+export const API_BASE_URL = baseURL
+
+// The session lives in an HttpOnly cookie set by the API, so requests carry credentials.
+export const http = axios.create({ baseURL, timeout: 150_000, withCredentials: true })
+
+/** Fired when the API answers 401 on a non-auth request: the session ended or was revoked. */
+export const UNAUTHORIZED_EVENT = 'gridplan:unauthorized'
 
 /** Normalised error raised for every failed API call. */
 export class ApiError extends Error {
@@ -52,6 +58,9 @@ http.interceptors.response.use(
   (r) => r,
   (err: AxiosError<ApiErrorBody>) => {
     if (err.response) {
+      if (err.response.status === 401 && !String(err.config?.url ?? '').startsWith('/auth/')) {
+        window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+      }
       const body = err.response.data
       const e = body?.error
       return Promise.reject(

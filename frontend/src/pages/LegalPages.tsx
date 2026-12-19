@@ -32,14 +32,23 @@ export function PrivacyPage() {
           <h2>What GRIDPLAN stores</h2>
           <p>
             GRIDPLAN stores the planning data you enter: orders, machines, maintenance windows, tariff profiles, schedules, optimization runs,
-            simulations and an activity log. This data is kept in the Turso database configured by the operator of this installation. GRIDPLAN
-            does not ask for personal data and has no user accounts; avoid putting personal information in free-text fields such as notes.
+            simulations and an activity log. This data is kept in the Turso database configured by the operator of this installation. Avoid
+            putting personal information in free-text fields such as notes.
           </p>
+        </section>
+        <section>
+          <h2>Your account</h2>
+          <ul>
+            <li>To create an account we ask for your <strong>full name, work email, company name and role</strong>, and nothing else.</li>
+            <li>Passwords are never stored. The server keeps only a salted <strong>scrypt</strong> hash.</li>
+            <li>Password reset links are single-use, expire after 30 minutes and are stored only as a hash.</li>
+            <li>We record the time of your last sign-in to show account activity.</li>
+          </ul>
         </section>
         <section>
           <h2>Cookies and browser storage</h2>
           <ul>
-            <li><strong>No cookies</strong> are set by GRIDPLAN.</li>
+            <li><strong>One strictly necessary cookie</strong> (<code>gridplan_session</code>) is set when you sign in. It is HttpOnly, cannot be read by scripts, and only identifies your session. It lasts until you close the browser, or 30 days if you choose “Remember me”. Signing out deletes it.</li>
             <li><strong>Strictly necessary local storage</strong> keeps interface preferences, such as the collapsed sidebar and your privacy choice. It never leaves your browser.</li>
             <li><strong>Optional analytics</strong> load only if the operator has configured them and you choose “Allow analytics”. They are cookie-less and record page views without personal identifiers.</li>
           </ul>
@@ -80,7 +89,7 @@ export function TermsPage() {
         <section>
           <h2>Purpose</h2>
           <p>
-            GRIDPLAN is decision-support software. It proposes production schedules that reduce electricity cost under the constraints you enter.
+            Accounts are personal: keep your password confidential and sign out on shared computers. GRIDPLAN is decision-support software. It proposes production schedules that reduce electricity cost under the constraints you enter.
             Planners remain responsible for checking a schedule before releasing it to the shop floor.
           </p>
         </section>

@@ -13,8 +13,12 @@ interface LogoProps {
   className?: string
   /** Play the path-drawing entrance on mount. */
   animate?: boolean
-  /** Navigate to the Overview on click (default true). */
+  /** Navigate on click (default true). */
   interactive?: boolean
+  /** Click target; the workspace Overview by default. */
+  to?: string
+  /** Accessible label for the link. */
+  label?: string
 }
 
 const TONES = {
@@ -26,7 +30,7 @@ const TONES = {
  * GRIDPLAN mark: three staggered production bars on a time grid (a schedule),
  * linked by a stepped pathway that ends in a forward chevron (optimization).
  */
-export function Logo({ variant = 'horizontal', tone = 'light', collapsed = false, className = '', animate = true, interactive = true }: LogoProps) {
+export function Logo({ variant = 'horizontal', tone = 'light', collapsed = false, className = '', animate = true, interactive = true, to = '/overview', label = 'GRIDPLAN – go to Overview' }: LogoProps) {
   const root = useRef<SVGSVGElement>(null)
   const word = useRef<SVGGElement>(null)
   const navigate = useNavigate()
@@ -108,9 +112,9 @@ export function Logo({ variant = 'horizontal', tone = 'light', collapsed = false
   return (
     <button
       type="button"
-      onClick={() => navigate('/')}
+      onClick={() => { navigate(to); if (to === '/') window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' }) }}
       className="group inline-flex items-center rounded-sm focus-visible:outline-offset-4"
-      aria-label="GRIDPLAN – go to Overview"
+      aria-label={label}
     >
       {svg}
     </button>

@@ -1,10 +1,12 @@
 from app.models.entities import (  # noqa: F401
     ActivityLog,
+    AuthSession,
     Machine,
     MaintenanceWindow,
     OptimizationRun,
     Order,
     OrderDependency,
+    PasswordResetToken,
     Scenario,
     Schedule,
     ScheduleAssignment,
@@ -12,4 +14,5 @@ from app.models.entities import (  # noqa: F401
     SiteSettings,
     TariffProfile,
     TariffRate,
+    User,
 )

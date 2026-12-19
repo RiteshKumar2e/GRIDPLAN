@@ -178,3 +178,20 @@
     print-color-adjust: exact;
   }
 }
+
+/* ------------------------------------------------------------------ landing: technical grid backgrounds */
+@layer components {
+  .bg-grid {
+    background-color: var(--color-ivory);
+    background-image:
+      linear-gradient(to right, rgb(100 28 50 / 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(100 28 50 / 0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .bg-grid-dark {
+    background-image:
+      linear-gradient(to right, rgb(247 242 233 / 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(247 242 233 / 0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}

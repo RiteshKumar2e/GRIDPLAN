@@ -16,7 +16,7 @@ export default function NotFoundPage() {
         outdated, or the address may have a typo.
       </p>
       <Link to="/" className="mt-6 inline-flex h-9 items-center gap-2 rounded-sm bg-primary px-3.5 text-sm font-medium text-ivory hover:bg-primary-deep">
-        <ArrowLeft className="size-4" aria-hidden />Back to overview
+        <ArrowLeft className="size-4" aria-hidden />Back to homepage
       </Link>
       <div className="mt-10 border-t border-line pt-6">
         <p className="eyebrow mb-3 flex items-center gap-1.5"><Compass className="size-3.5" aria-hidden />Where to next</p>

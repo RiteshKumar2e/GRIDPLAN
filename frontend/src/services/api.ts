@@ -23,6 +23,8 @@ import type {
   TariffInput,
   TariffProfile,
   Assignment,
+  RegisterInput,
+  User,
 } from '../types/api'
 
 const data = <T>(p: Promise<{ data: T }>) => p.then((r) => r.data)
@@ -37,6 +39,16 @@ export interface OrderQuery {
 }
 
 export const api = {
+  auth: {
+    me: () => data(http.get<User>('/auth/me')),
+    login: (body: { email: string; password: string; remember: boolean }) => data(http.post<User>('/auth/login', body)),
+    register: (body: RegisterInput) => data(http.post<User>('/auth/register', body)),
+    logout: () => http.post('/auth/logout'),
+    forgotPassword: (email: string) => data(http.post<{ message: string }>('/auth/forgot-password', { email })),
+    checkResetToken: (token: string) => data(http.get<{ valid: boolean; email_hint: string | null }>('/auth/reset-password', { params: { token } })),
+    resetPassword: (token: string, password: string) => data(http.post<{ message: string }>('/auth/reset-password', { token, password })),
+  },
+
   health: () => data(http.get<Health>('/health')),
   overview: () => data(http.get<Overview>('/dashboard/overview')),
 
