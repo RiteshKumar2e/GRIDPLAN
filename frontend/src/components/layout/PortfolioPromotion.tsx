@@ -75,18 +75,15 @@ export function PortfolioPromotion() {
       lastTick.current = current
 
       const dialogOpen = Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
-      const privacyNoticeOpen = Boolean(document.querySelector('[aria-label="Privacy preferences"]'))
       if (
         !shown.current &&
         visible &&
         eligible.current &&
         elapsed.current >= SHOW_AFTER_MS &&
         !hasActiveForm() &&
-        !dialogOpen &&
-        !privacyNoticeOpen
+        !dialogOpen
       ) {
         shown.current = true
-        markShownThisSession()
         setOpen(true)
         stopTracking()
       }
@@ -100,13 +97,15 @@ export function PortfolioPromotion() {
   useEffect(() => {
     if (!open) return
     const footer = document.querySelector('footer')
-    if (!footer) return
     let frame = 0
     const updateOffset = () => {
       if (frame) return
       frame = window.requestAnimationFrame(() => {
         frame = 0
-        const visibleFooter = window.innerHeight - footer.getBoundingClientRect().top
+        const banner = document.querySelector('[aria-label="Privacy preferences"]')
+        const bannerSpace = banner ? window.innerHeight - banner.getBoundingClientRect().top + 12 : 0
+        const footerSpace = footer ? window.innerHeight - footer.getBoundingClientRect().top : 0
+        const visibleFooter = Math.max(footerSpace, bannerSpace)
         const panelHeight = panel.current?.offsetHeight ?? 0
         const maxOffset = Math.max(24, window.innerHeight - panelHeight - 16)
         const nextOffset = Math.round(Math.min(Math.max(24, visibleFooter + 20), maxOffset))
@@ -114,12 +113,15 @@ export function PortfolioPromotion() {
       })
     }
     const observer = new IntersectionObserver(updateOffset, { threshold: [0, 0.1, 0.25, 0.5, 0.75, 1] })
-    observer.observe(footer)
+    if (footer) observer.observe(footer)
+    // The privacy banner can close while the card is open; re-measure now and then.
+    const poll = window.setInterval(updateOffset, 1000)
     window.addEventListener('resize', updateOffset)
     window.addEventListener('scroll', updateOffset, { passive: true })
     updateOffset()
     return () => {
       observer.disconnect()
+      window.clearInterval(poll)
       window.removeEventListener('resize', updateOffset)
       window.removeEventListener('scroll', updateOffset)
       if (frame) window.cancelAnimationFrame(frame)
@@ -181,6 +183,7 @@ export function PortfolioPromotion() {
   const dismiss = () => {
     if (closing.current) return
     closing.current = true
+    markShownThisSession()
     animation.current?.kill()
     if (reducedMotion() || !panel.current) {
       setOpen(false)
